@@ -1,0 +1,22 @@
+{
+  "name": "@leolee9086/wallpaper-groups",
+  "version": "0.1.0",
+  "description": "领域核心库：实现17种平面镶嵌群（壁纸群）的计算几何算法。",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "lint": "eslint src/**/*.ts"
+  },
+  "keywords": [
+    "wallpaper groups",
+    "crystallography",
+    "plane symmetry",
+    "computational geometry",
+    "tessellation",
+    "domain-driven"
+  ],
+  "author": "leolee9086 & 织",
+  "license": "UNLICENSED"
+} 
