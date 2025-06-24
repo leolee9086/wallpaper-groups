@@ -130,8 +130,8 @@ export interface SymmetryInfo {
   /** 定义晶格的两个基向量。 */
   readonly latticeVectors: readonly [Point2D, Point2D];
 
-  /** 以(0,0)为中心的原胞的四个顶点。 */
-  readonly cellVertices: readonly [Point2D, Point2D, Point2D, Point2D];
+  /** 以(0,0)为中心的原胞的顶点。 */
+  readonly cellVertices: readonly Point2D[];
 
   /**
    * 一个变换数组，用于从单个基元生成原胞的完整内容。
