@@ -50,7 +50,7 @@ function execute(world: World): void {
 
 export const geometrySystem: System = {
     name: 'geometry',
-    inputs: ['geometries'],
-    outputs: ['renderables'],
+    inputs: ['geometries'] as const,
+    outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 

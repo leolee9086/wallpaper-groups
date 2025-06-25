@@ -29,7 +29,7 @@ function execute(world: World): void {
 
 export const motifSystem: System = {
     name: 'motif',
-    inputs: ['motifs'],
-    outputs: ['renderables'],
+    inputs: ['motifs'] as const,
+    outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 

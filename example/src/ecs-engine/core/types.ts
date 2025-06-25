@@ -39,7 +39,7 @@ export interface MetadataComponent {
 export type MotifComponent = true;
 //跟geom形状完全一致但是由indicator系统渲染
 export type IndicatorComponent = {
-  shape: 'rotation_label'|'line'|'path' | 'circle'  | 'point';
+  shape: 'point' | 'line' | 'rotation_label' | 'internal_axes';
   data: any;
 };
 
@@ -108,17 +108,17 @@ export interface World {
 
 /**
  * Defines the structure for a System.
- * Each system declares its reactive dependencies (inputs) and what it produces (outputs).
- * The `execute` function performs the system's logic.
+ * Systems contain the core logic of the application.
  */
-export interface System {
-    name: string;
-    // Names of component maps that this system reads from.
-    inputs: ComponentName[];
-    // Names of the data collections this system writes to.
-    outputs: string[]; 
+export interface System<T extends string = string> {
+    // A unique identifier for the system, constrained to be a string.
+    name: T;
+    // A list of component names that this system reads from.
+    inputs: readonly ComponentName[];
+    // A list of component names that this system writes to.
+    outputs: readonly ComponentName[];
     // The core logic of the system.
-    execute: (inputs: any) => any;
+    execute: (world: World) => void;
 }
 
 /**

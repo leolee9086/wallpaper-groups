@@ -39,7 +39,10 @@ function execute(world: World): void {
 
   const entityId = hoveredEntities[0]; // Assume only one
   const geometry = EntityManager.getComponent(world, entityId, 'geometries') as GeometryComponent;
-  if (!geometry || geometry.shape !== 'path' || !Array.isArray(geometry.data)) {
+
+  // Make the system more robust: accept both path and polygon shapes
+  const isPathLike = geometry && (geometry.shape === 'path' || geometry.shape === 'polygon');
+  if (!isPathLike || !Array.isArray(geometry.data)) {
     return;
   }
   
@@ -81,7 +84,7 @@ function execute(world: World): void {
 
 export const hoverIndicatorSystem: System = {
     name: 'hoverIndicator',
-    inputs: ['hovered', 'geometries'],
-    outputs: ['renderables'],
+    inputs: ['hovered', 'geometries'] as const,
+    outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 

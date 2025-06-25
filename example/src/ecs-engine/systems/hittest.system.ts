@@ -33,7 +33,7 @@ function execute(world: World): void {
 
 export const hitTestSystem: System = {
     name: 'hittest',
-    inputs: ['inputState'],
-    outputs: ['hovered'],
+    inputs: ['inputState'] as const,
+    outputs: ['hovered'] as const,
     execute
 }; 

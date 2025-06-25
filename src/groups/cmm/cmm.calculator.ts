@@ -78,9 +78,6 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
     ]
   });
 
-
-
-
   // --- 4. 定义基本域和基元 ---
   // 基本域是菱形的1/4
   const fundamentalDomainPath = [origin, basis1, center];
@@ -113,38 +110,6 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
       children: [motifBlueprint],
     };
   })
-  const getCentroid = (path: Point2D[]) => {
-    return Vec2.scale(
-      path.reduce((sum, p) => Vec2.add(sum, p), origin),
-      1 / path.length
-    );
-  }
-  // 添加基本单元内部坐标系指示器
-  const internalAxesIndicators: GraphicBlueprint[] = transforms.map((transform, index) => {
-    return {
-      id: `internal-axes-indicator-${index}`,
-      properties: [
-        { type: 'metadata', data: { name: `Internal Axes ${index}`, type: 'indicator' } },
-        {
-          type: 'indicator',
-          data: {
-            shape: 'internal_axes',
-            data: {
-              position: getCentroid(fundamentalDomainPath.slice(0, 3)),
-              u_vec: { x: 0, y: 15 },
-              v_vec: { x: 15, y: 0 },
-              u_style: { stroke: 'green', lineWidth: 0.75, dash: [2, 2] },
-              v_style: { stroke: 'red', lineWidth: 0.75, dash: [2, 2] },
-              origin_style: { fill: 'black', radius: 1.5 }
-            }
-          }
-        },
-        { type: 'transform', data: { matrix: transform } },
-      ]
-    };
-  });
-  indicatorNodes.push(...internalAxesIndicators);
-
 
   // --- 6. 组合成最终的根节点蓝图 ---
   const rootNode: GraphicBlueprint = {

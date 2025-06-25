@@ -44,8 +44,8 @@ function execute(world: World): void {
 
 export const transformSystem: System = {
     name: 'transform',
-    inputs: ['hierarchies', 'transforms'],
-    outputs: ['transforms'], // It modifies the worldMatrix within the TransformComponent
+    inputs: ['hierarchies', 'transforms'] as const,
+    outputs: ['transforms', 'dirtyRenders'] as const,
     execute
 }; 
 

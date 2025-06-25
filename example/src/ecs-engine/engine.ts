@@ -7,9 +7,8 @@ import type { System, World, ComponentName } from './core/types';
  * @throws If a cyclic dependency is detected between systems.
  */
 export function createEngine(systems: System[]) {
-    // 1. Topologically sort systems based on dependencies (inputs/outputs)
-    const { sorted, graph } = topologicalSort(systems);
-    console.log("Systems sorted topologically:", sorted.map(s => s.name));
+    const sortedSystems = topologicalSort(systems);
+    console.log("Systems sorted topologically:", sortedSystems.map(s => s.name));
 
     /**
      * Executes only the necessary systems based on a set of changed (dirty) components.
@@ -18,17 +17,11 @@ export function createEngine(systems: System[]) {
      *                      If not provided, a full update of all systems is performed.
      */
     function update(world: World, dirtyComponents?: Set<ComponentName>): void {
-        const dirty: Set<ComponentName> = dirtyComponents ? new Set(dirtyComponents) : new Set(Object.keys(world.components) as ComponentName[]);
-
-        for (const system of sorted) {
-            // A system should run if any of its inputs are dirty.
-            const shouldRun = system.inputs.some(input => dirty.has(input));
-
-            if (shouldRun) {
-                // console.log(`Executing system: ${system.name} due to dirty inputs:`, system.inputs.filter(i => dirty.has(i)));
+        const dirty = dirtyComponents ? new Set(dirtyComponents) : new Set(Object.keys(world.components) as ComponentName[]);
+        for (const system of sortedSystems) {
+            if (system.inputs.some(input => dirty.has(input))) {
                 try {
                     system.execute(world);
-                    // After execution, mark all its outputs as dirty for subsequent systems.
                     system.outputs.forEach(output => dirty.add(output));
                 } catch (e) {
                     console.error(`Error executing system: ${system.name}`, e);
@@ -41,33 +34,28 @@ export function createEngine(systems: System[]) {
 }
 
 // Helper function to perform topological sort
-function topologicalSort(systems: System[]): { sorted: System[], graph: Map<ComponentName, ComponentName[]> } {
-    const graph = new Map<ComponentName, ComponentName[]>();
-    const inDegree = new Map<ComponentName, number>();
-    const nameToSystem = new Map<ComponentName, System>();
+function topologicalSort(systems: System[]): System[] {
+    const graph = new Map<string, string[]>();
+    const inDegree = new Map<string, number>();
 
     for (const system of systems) {
-        const name = system.name as ComponentName;
-        graph.set(name, []);
-        inDegree.set(name, 0);
-        nameToSystem.set(name, system);
+        graph.set(system.name, []);
+        inDegree.set(system.name, 0);
     }
 
     for (const system of systems) {
-        const name = system.name as ComponentName;
         for (const output of system.outputs) {
             for (const otherSystem of systems) {
                 if (system === otherSystem) continue;
                 if (otherSystem.inputs.includes(output)) {
-                    const otherName = otherSystem.name as ComponentName;
-                    graph.get(name)!.push(otherName);
-                    inDegree.set(otherName, (inDegree.get(otherName) || 0) + 1);
+                    graph.get(system.name)!.push(otherSystem.name);
+                    inDegree.set(otherSystem.name, (inDegree.get(otherSystem.name) || 0) + 1);
                 }
             }
         }
     }
 
-    const queue: ComponentName[] = [];
+    const queue: string[] = [];
     for (const [name, degree] of inDegree.entries()) {
         if (degree === 0) {
             queue.push(name);
@@ -75,9 +63,11 @@ function topologicalSort(systems: System[]): { sorted: System[], graph: Map<Comp
     }
 
     const sorted: System[] = [];
+    const systemMap = new Map(systems.map(s => [s.name, s]));
+
     while (queue.length > 0) {
         const name = queue.shift()!;
-        sorted.push(nameToSystem.get(name)!);
+        sorted.push(systemMap.get(name)!);
         for (const neighborName of graph.get(name) || []) {
             const newDegree = inDegree.get(neighborName)! - 1;
             inDegree.set(neighborName, newDegree);
@@ -91,5 +81,5 @@ function topologicalSort(systems: System[]): { sorted: System[], graph: Map<Comp
         throw new Error("Cyclic dependency detected in systems.");
     }
 
-    return { sorted, graph };
+    return sorted;
 } 

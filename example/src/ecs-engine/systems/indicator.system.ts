@@ -5,7 +5,7 @@ import {
   createPointPrimitive, 
   createLinePrimitive, 
   createRotationLabelPrimitives, 
-  // createInternalAxesPrimitives // This seems unused or defined elsewhere
+  createInternalAxesPrimitives,
 } from '../factory/PrimitiveFactory';
 
 const INDICATOR_PRIMITIVE_PREFIX = 'indicator-'; // Common prefix for cleanup
@@ -36,10 +36,9 @@ function execute(world: World): void {
         // Assuming the factory also uses the prefix
         newPrimitives.push(...createRotationLabelPrimitives(indicator.data, style));
         break;
-
-      // case 'internal_axes':
-      //   primitives.push(...createInternalAxesPrimitives(indicator.data));
-      //   break;
+      case 'internal_axes':
+        newPrimitives.push(...createInternalAxesPrimitives(indicator.data));
+        break;
     }
 
     const renderableComponent = EntityManager.getComponent(world, entityId, 'renderables') ?? { primitives: [] };
@@ -66,7 +65,7 @@ function execute(world: World): void {
 
 export const indicatorSystem: System = {
     name: 'indicator',
-    inputs: ['indicators', 'styles'],
-    outputs: ['renderables'],
+    inputs: ['indicators', 'styles'] as const,
+    outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 
