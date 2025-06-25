@@ -42,7 +42,7 @@ export function calculateP3Asset(input: P3CalculatorInput): GraphicBlueprint {
     ];
 
     // --- 4. Define the fundamental domain and its motif ---
-    const fundamentalDomainPath = [center, cellVertices[0], cellVertices[1]];
+    const fundamentalDomainPath = [center, cellVertices[0], cellVertices[1],cellVertices[2]];
     
     const motifPosition = Vec2.scale(
         fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),

@@ -13,7 +13,7 @@ const INPUT_STATE_ENTITY_ID = -1; // A special, reserved ID for the singleton in
 function execute(world: World): void {
   // Directly access the components map from the plain world object
   const inputState = world.components.inputState.get(INPUT_STATE_ENTITY_ID);
-  
+
   const newHoveredEntity = inputState?.hoveredEntityId;
 
   // Clear all previously hovered components first.
@@ -27,9 +27,9 @@ function execute(world: World): void {
   if (newHoveredEntity !== null && newHoveredEntity !== undefined) {
     if (!EntityManager.hasComponent(world, newHoveredEntity, 'hovered')) {
       EntityManager.setComponent(world, newHoveredEntity, 'hovered', true);
+      }
     }
   }
-}
 
 export const hitTestSystem: System = {
     name: 'hittest',

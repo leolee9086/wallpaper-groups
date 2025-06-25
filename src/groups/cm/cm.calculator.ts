@@ -19,10 +19,10 @@ export interface CmCalculatorInput {
  */
 export function calculateCmAsset(input: CmCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
-    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
+    const origin = Vec2.create(0, 0);
+    const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
-    const reflection = Transform.createReflection(basis2); // Reflection across a line parallel to basis2
+    const reflection = Transform.createReflection(Vec2.create(0,1)); // Reflection across a line parallel to basis2
 
     const transforms = [Transform.createIdentity(), reflection];
 
@@ -30,10 +30,10 @@ export function calculateCmAsset(input: CmCalculatorInput): GraphicBlueprint {
         // TODO: Add indicators for reflection lines
     ];
     
-    const fundamentalDomainPath = [center, basis1, Vec2.add(basis1, Vec2.scale(basis2, 0.5)), Vec2.scale(basis2, 0.5)];
+    const fundamentalDomainPath = [origin, basis1, basis2];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
 

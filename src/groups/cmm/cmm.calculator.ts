@@ -8,8 +8,8 @@ import type { GraphicBlueprint } from '../../common/asset';
  * The lattice must be centered rectangular.
  */
 export interface CmmCalculatorInput {
-  readonly basis1: Point2D;
-  readonly basis2: Point2D;
+    readonly basis1: Point2D;
+    readonly basis2: Point2D;
 }
 
 /**
@@ -19,43 +19,50 @@ export interface CmmCalculatorInput {
  */
 export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
-    const cellCenter = Vec2.scale(Vec2.add(basis1, basis2), 0.5);
-    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
+    const cellCenter = Vec2.add(b1_half, b2_half);
+    const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
-    const reflection_x = Transform.createReflection(basis1);
-    const reflection_y = Transform.createReflection(basis2);
-    const rot_180_origin = Transform.createRotationAround(center, Math.PI);
-    const rot_180_b1_half = Transform.createRotationAround(b1_half, Math.PI);
-    const rot_180_b2_half = Transform.createRotationAround(b2_half, Math.PI);
-    const rot_180_cellCenter = Transform.createRotationAround(cellCenter, Math.PI);
-    
-    // The generators are two reflections and a 180-degree rotation.
-    // However, the full set of transforms for the fundamental domains is more complex.
+    const reflection_x = Transform.createReflection(Vec2.create(1, 0)); // Reflection across Y axis
+    const reflection_y = Transform.createReflection(Vec2.create(0, 1)); // Reflection across X axis
+    const rot_180_origin = Transform.createRotationAround(origin, Math.PI);
+
+    // The 8 symmetry operations for the cmm group
     const transforms = [
         Transform.createIdentity(),
         reflection_x,
         reflection_y,
-        rot_180_origin,
-        Transform.createTranslation(cellCenter.x, cellCenter.y),
-        Transform.multiply(Transform.createTranslation(cellCenter.x, cellCenter.y), reflection_x),
-        Transform.multiply(Transform.createTranslation(cellCenter.x, cellCenter.y), reflection_y),
-        Transform.multiply(Transform.createTranslation(cellCenter.x, cellCenter.y), rot_180_origin),
-    ];
-    
-    const indicatorNodes: GraphicBlueprint[] = [
-        // TODO: Add indicators for 2-fold centers, reflection and glide reflection lines
+        Transform.multiply(reflection_x, reflection_y),
     ];
 
-    const fundamentalDomainPath = [center, b1_half, cellCenter, b2_half];
+    const indicatorNodes: GraphicBlueprint[] = [
+        // 2-fold rotation centers
+        { id: 'rot-center-origin', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: origin, order: 2 } } }] },
+        { id: 'rot-center-b1_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: b1_half, order: 2 } } }] },
+        { id: 'rot-center-b2_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: b2_half, order: 2 } } }] },
+        { id: 'rot-center-center', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: cellCenter, order: 2 } } }] },
+        // Reflection lines
+        { id: 'ref-line-x', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis2], style: 'reflection' } } }] },
+        { id: 'ref-line-y', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis1], style: 'reflection' } } }] },
+        { id: 'ref-line-x-half', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [b1_half, Vec2.add(b1_half, basis2)], style: 'reflection' } } }] },
+        { id: 'ref-line-y-half', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [b2_half, Vec2.add(b2_half, basis1)], style: 'reflection' } } }] },
+        // Glide reflection lines
+        { id: 'glide-line-x-quarter', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis1, 0.25), Vec2.add(Vec2.scale(basis1, 0.25), basis2)], style: 'glide' } } }] },
+        { id: 'glide-line-y-quarter', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis2, 0.25), Vec2.add(Vec2.scale(basis2, 0.25), basis1)], style: 'glide' } } }] },
+        { id: 'glide-line-x-3quarters', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis1, 0.75), Vec2.add(Vec2.scale(basis1, 0.75), basis2)], style: 'glide' } } }] },
+        { id: 'glide-line-y-3quarters', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis2, 0.75), Vec2.add(Vec2.scale(basis2, 0.75), basis1)], style: 'glide' } } }] }
+    ];
+
+    // The fundamental domain for cmm is a right triangle with vertices at (0,0), (a/2,0), and (0,b/2)
+    const fundamentalDomainPath = [origin, basis1, cellCenter];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
-    
+
     const motifBlueprint: GraphicBlueprint = {
         id: 'motif',
         properties: [
@@ -69,7 +76,7 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },

@@ -19,31 +19,50 @@ export interface PggCalculatorInput {
  */
 export function calculatePggAsset(input: PggCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
-    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
+    const center = Vec2.add(b1_half, b2_half);
+    const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
-    const glide_a = Transform.multiply(
-        Transform.createTranslation(b2_half.x, b2_half.y),
-        Transform.createReflection(basis1)
-    );
-    const glide_b = Transform.multiply(
-        Transform.createTranslation(b1_half.x, b1_half.y),
-        Transform.createReflection(basis2)
-    );
-    const rot_180 = Transform.createRotationAround(b1_half, Math.PI);
+    // The four transformations that map the fundamental domain to the four quadrants of the cell.
+    // This set is chosen to tile the primitive cell [0,a]x[0,b] correctly.
+    // Origin is at a 2-fold rotation center.
 
-    const transforms = [Transform.createIdentity(), glide_a, glide_b, rot_180];
+    // 1. Identity
+    const id = Transform.createIdentity();
+
+    // 2. Glide reflection across an axis at y=b/4, with glide vector (a/2, 0).
+    // This maps the FD to the bottom-right quadrant.
+    const glide_x = Transform.multiply(
+        Transform.createTranslation(b1_half.x, b2_half.y),
+        Transform.createReflection(basis1) // reflection across x-axis
+    );
+
+    // 3. Glide reflection across an axis at x=a/4, with glide vector (0, b/2).
+    // This maps the FD to the top-left quadrant.
+    const glide_y = Transform.multiply(
+        Transform.createTranslation(b1_half.x, b2_half.y),
+        Transform.createReflection(basis2) // reflection across y-axis
+    );
+
+    // 4. 180-degree rotation around the origin, followed by a full lattice translation.
+    // This maps the FD to the top-right quadrant.
+    const rotation = Transform.multiply(
+        Transform.createTranslation(basis1.x, basis2.y),
+        Transform.createRotationAround(origin, Math.PI)
+    );
+
+    const transforms = [id, glide_x, glide_y, rotation];
     
     const indicatorNodes: GraphicBlueprint[] = [
         // TODO: Add indicators for 2-fold centers and glide reflection lines
     ];
 
-    const fundamentalDomainPath = [center, b1_half, Vec2.add(b1_half, b2_half), b2_half];
+    const fundamentalDomainPath = [origin, b1_half, Vec2.add(b1_half, b2_half), b2_half];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
     

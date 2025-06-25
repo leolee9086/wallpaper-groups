@@ -4,59 +4,61 @@ import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
 /**
- * 定义p3m1群计算器的输入参数。
+ * 定义P3M1群计算器的输入参数。
  * 晶格必须是六角晶格。
  */
-export interface P3m1CalculatorInput {
+export interface P3M1CalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
 }
 
 /**
- * Calculates the NodeBlueprint for a single tileable unit of the p3m1 wallpaper group.
+ * Calculates the NodeBlueprint for a single tileable unit of the P3M1 wallpaper group.
  * @param input The lattice vectors.
- * @returns A NodeBlueprint describing the root of the p3m1 cell.
+ * @returns A NodeBlueprint describing the root of the P3M1 cell.
  */
-export function calculateP3m1Asset(input: P3m1CalculatorInput): GraphicBlueprint {
+export function calculateP3m1Asset(input: P3M1CalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
     // --- 1. Calculate fundamental geometry ---
     const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
     const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
     const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
     const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
 
     // --- 2. Calculate symmetry transformations ---
-    const rotations = Array.from({ length: 3 }, (_, i) => Transform.createRotationAround(center, i * 2 * Math.PI / 3));
-    const reflection = Transform.createReflection(Vec2.create(1, 0)); // reflection across x-axis
+    // p3m1's point group is D3, which has 6 elements.
+    // We generate them from one rotation and one reflection to ensure consistency.
+    const rotations = [
+        Transform.createIdentity(),
+        Transform.createRotationAround(origin, 2 * Math.PI / 3),
+        Transform.createRotationAround(origin, 4 * Math.PI / 3)
+    ];
+    const reflection = Transform.createReflection(v_p);
     const transforms = rotations.flatMap(r => [r, Transform.multiply(reflection, r)]);
-    
+
     // --- 3. Define Indicator nodes ---
     const indicatorNodes: GraphicBlueprint[] = [
-        {
-            id: 'indicator-rotation-center',
-            properties: [
-                { type: 'metadata', data: { name: '3-fold Rotation Center', type: 'indicator' } },
-                { type: 'indicator', data: { shape: 'rotation_label', data: { position: center, startAngle: 0, endAngle: 120 } } },
-                { type: 'style', data: { fill: 'purple' } },
-            ]
-        }
+        // TODO: Add indicators for 3-fold centers and reflection lines
     ];
-    // TODO: Add reflection line indicators
 
     // --- 4. Define the fundamental domain and its motif ---
-    // A 30-60-90 triangle.
-    const fundamentalDomainPath = [center, cellVertices[0], Vec2.scale(cellVertices[0], 0.5)];
+    // The fundamental domain for p3m1 is an asymmetric triangle whose area
+    // is 1/6 of the cell. Its vertices are at the intersection of reflection lines (origin),
+    // a 2-fold rotation center on a reflection line, and a 3-fold rotation center.
+    const point2Fold = v_q
+    const point3Fold = v_p;
+    const fundamentalDomainPath = [origin, point2Fold, point3Fold];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
 
     const motifBlueprint: GraphicBlueprint = {
         id: 'motif',
         properties: [
-            { type: 'metadata', data: { name: 'P3m1 Motif', type: 'motif' } },
+            { type: 'metadata', data: { name: 'P3M1 Motif', type: 'motif' } },
             { type: 'motif' },
             { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
         ],
@@ -66,7 +68,7 @@ export function calculateP3m1Asset(input: P3m1CalculatorInput): GraphicBlueprint
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },
@@ -77,9 +79,9 @@ export function calculateP3m1Asset(input: P3m1CalculatorInput): GraphicBlueprint
 
     // --- 5. Create the Root Node Blueprint (the cell) ---
     const rootNode: GraphicBlueprint = {
-        id: 'p3m1-cell',
+        id: 'P3M1-cell',
         properties: [
-            { type: 'metadata', data: { name: 'P3m1 Cell', group: 'p3m1', type: 'cell' } },
+            { type: 'metadata', data: { name: 'P3M1 Cell', group: 'P3M1', type: 'cell' } },
             { type: 'geometry', data: { shape: 'path', data: cellVertices } },
             { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
             { type: 'transform', data: { matrix: Transform.createIdentity() } },

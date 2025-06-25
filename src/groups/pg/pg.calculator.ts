@@ -5,7 +5,7 @@ import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义pg群计算器的输入参数。
- * 晶格可以是任意斜晶格。
+ * 晶格必须是矩形晶格。
  */
 export interface PgCalculatorInput {
   readonly basis1: Point2D;
@@ -19,12 +19,15 @@ export interface PgCalculatorInput {
  */
 export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
-    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
+    const origin = Vec2.create(0, 0);
+    const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
-    const reflection = Transform.createReflection(basis2); // reflection across basis2 (y-axis in local coords)
-    const translation = Transform.createTranslation(basis1.x / 2, basis1.y / 2); // glide by half of basis1
-    const glideReflection = Transform.multiply(translation, reflection);
+    // Glide reflection for the pg group.
+    // This transformation maps a point (x, y) to (x + a/2, b - y).
+    // It can be constructed by composing a reflection across the x-axis with a translation.
+    const reflectionX = Transform.createReflection(basis1);
+    const translation = Transform.createTranslation(basis1.x / 2, basis2.y);
+    const glideReflection = Transform.multiply(translation, reflectionX);
 
     const transforms = [Transform.createIdentity(), glideReflection];
 
@@ -32,10 +35,10 @@ export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
         // TODO: Add indicators for glide reflection lines
     ];
     
-    // For pg, the fundamental domain covers half the cell area.
-    const fundamentalDomainPath = [center, basis1, Vec2.add(basis1, Vec2.scale(basis2, 0.5)), Vec2.scale(basis2, 0.5)];
+    // The fundamental domain covers the bottom half of the cell.
+    const fundamentalDomainPath = [origin,Vec2.scale( basis1, 0.5), Vec2.add(Vec2.scale( basis1, 0.5), basis2), basis2];
 
-    const motifPosition = Vec2.add(Vec2.scale(basis1, 0.25), Vec2.scale(basis2, 0.25));
+    const motifPosition = Vec2.add(Vec2.scale(basis1, 0.25), Vec2.scale(basis2, 0.5));
 
     const motifBlueprint: GraphicBlueprint = {
         id: 'motif',
@@ -50,7 +53,7 @@ export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },

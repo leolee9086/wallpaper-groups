@@ -23,9 +23,9 @@ export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
     const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
     const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
     const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
 
-    const rotations = Array.from({ length: 6 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 3));
+    const rotations = Array.from({ length: 6 }, (_, i) => Transform.createRotationAround(origin, i * Math.PI / 3));
     const reflection = Transform.createReflection(basis1);
     const transforms = rotations.flatMap(r => [r, Transform.multiply(reflection, r)]);
 
@@ -33,10 +33,14 @@ export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
         // TODO: Add indicators for 6, 3, 2-fold centers and reflection lines
     ];
     
-    const fundamentalDomainPath = [center, cellVertices[0], Vec2.scale(cellVertices[0], 0.5)];
+    // The fundamental domain for p6m is a 30-60-90 triangle.
+    // Its vertices are at a 6-fold, a 3-fold, and a 2-fold rotation center.
+    const point2Fold = Vec2.scale(basis1, 0.5); // A 2-fold center on the x-axis
+    const point3Fold = v_p; // A 3-fold center
+    const fundamentalDomainPath = [origin, point2Fold, point3Fold];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
 
@@ -53,7 +57,7 @@ export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },

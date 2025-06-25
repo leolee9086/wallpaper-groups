@@ -15,7 +15,7 @@ export function createEngine(systems: System[]) {
      * @param world The current state of the world.
      * @param dirtyComponents A set of component names that have changed since the last update.
      *                      If not provided, a full update of all systems is performed.
-     */
+ */
     function update(world: World, dirtyComponents?: Set<ComponentName>): void {
         const dirty = dirtyComponents ? new Set(dirtyComponents) : new Set(Object.keys(world.components) as ComponentName[]);
         for (const system of sortedSystems) {

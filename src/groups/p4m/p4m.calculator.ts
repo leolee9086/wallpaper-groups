@@ -19,9 +19,10 @@ export interface P4mCalculatorInput {
  */
 export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
+    const center = Vec2.add(b1_half, b2_half);
     const cellVertices = [
         Vec2.subtract(b2_half, b1_half),
         Vec2.add(b1_half, b2_half),
@@ -29,7 +30,7 @@ export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
         Vec2.scale(Vec2.add(b1_half, b2_half), -1),
     ];
 
-    const rotations = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 2));
+    const rotations = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(origin, i * Math.PI / 2));
     const reflection = Transform.createReflection(Vec2.create(1, 0)); // reflect across x-axis
     const transforms = rotations.flatMap(r => [r, Transform.multiply(reflection, r)]);
 
@@ -37,10 +38,12 @@ export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
         // TODO: Add indicators for 4-fold, 2-fold centers and reflection lines
     ];
     
-    const fundamentalDomainPath = [center, cellVertices[3], Vec2.scale(cellVertices[3], 0.5)];
+    // The fundamental domain for p4m is a 1/8th triangle of the cell.
+    // Its vertices are at a 4-fold center, a 2-fold center, and a point on a reflection line.
+    const fundamentalDomainPath = [origin, b1_half, center];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
 
@@ -57,7 +60,7 @@ export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },

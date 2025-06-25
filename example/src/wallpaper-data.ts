@@ -154,7 +154,7 @@ export const wallpaperData: Record<string, WallpaperGroupData> = {
     pg: {
         name: 'pg',
         calculator: calculatePgAsset,
-        basis: obliqueBasis,
+        basis: rectangularBasis,
     },
     pgg: {
         name: 'pgg',

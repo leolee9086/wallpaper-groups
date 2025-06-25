@@ -165,11 +165,11 @@ export function getRotation(m: TransformMatrix): number {
  * @returns 包含x和y缩放因子的Point2D对象
  */
 export function getScale(m: TransformMatrix): { x: number; y: number } {
-    const sx = Math.sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0]);
+  const sx = Math.sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0]);
     // The sy calculation needs to account for handedness (determinant sign)
-    const sy_abs = Math.sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1]);
-    const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-    const sy = det < 0 ? -sy_abs : sy_abs;
+  const sy_abs = Math.sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1]);
+  const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+  const sy = det < 0 ? -sy_abs : sy_abs;
     return { x: sx, y: sy };
 }
 

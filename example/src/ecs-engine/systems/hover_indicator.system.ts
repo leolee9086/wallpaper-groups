@@ -21,9 +21,9 @@ function execute(world: World): void {
           const renderable = EntityManager.getComponent(world, entityId, 'renderables');
           if (renderable) {
               const originalLength = renderable.primitives.length;
-              renderable.primitives = renderable.primitives.filter(
-                  p => !p.idSuffix.startsWith(HOVER_INDICATOR_SUFFIX_PREFIX)
-              );
+    renderable.primitives = renderable.primitives.filter(
+      p => !p.idSuffix.startsWith(HOVER_INDICATOR_SUFFIX_PREFIX)
+    );
               // If primitives were removed, mark for re-render
               if (renderable.primitives.length < originalLength) {
                   EntityManager.setComponent(world, entityId, 'dirtyRenders', true);

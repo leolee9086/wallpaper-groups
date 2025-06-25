@@ -58,8 +58,8 @@ function execute(world: World): void {
       if (EntityManager.hasComponent(world, entityId, 'renderables')) {
           EntityManager.removeComponent(world, entityId, 'renderables');
           EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
-      }
     }
+  }
   }
 }
 

@@ -20,9 +20,10 @@ export interface P4CalculatorInput {
 export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
     // --- 1. Calculate fundamental geometry ---
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
+    const center = Vec2.add(b1_half, b2_half);
     const cellVertices = [
         Vec2.subtract(b2_half, b1_half), // top-left
         Vec2.add(b1_half, b2_half),      // top-right
@@ -46,10 +47,10 @@ export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
     ];
 
     // --- 4. Define the fundamental domain and its motif ---
-    const fundamentalDomainPath = [center, cellVertices[3], Vec2.add(cellVertices[3], b1_half)];
+    const fundamentalDomainPath = [origin, b1_half,center, b2_half];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
 
@@ -66,7 +67,7 @@ export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
         id: `fd-${i}`,
         properties: [
             { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
             { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
             { type: 'transform', data: { matrix: transform } },
             { type: 'hoverable' },
@@ -84,7 +85,7 @@ export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
             { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
             { type: 'transform', data: { matrix: Transform.createIdentity() } },
         ],
-        children: [...fundamentalDomainNodes, ...indicatorNodes],
+        children: [...fundamentalDomainNodes],
     };
 
     return rootNode;
