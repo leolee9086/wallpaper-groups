@@ -1,64 +1,95 @@
-import { World } from "./core/world";
-import { updateTransformSystem } from "./systems/transform.system";
-import { updateGeometrySystem } from './systems/geometry.system';
-import { updateIndicatorSystem } from './systems/indicator.system';
-import { updateMotifSystem } from './systems/motif.system';
-import { updateHitTestSystem } from './systems/hittest.system';
-import { updateHoverIndicatorSystem } from './systems/hover_indicator.system';
-import { updateRenderSystem } from './systems/render.system';
-import type { KonvaRenderable } from './core/render-types';
-import type { Point2D } from "../../../src/common/types";
-
-const INPUT_STATE_ENTITY_ID = -1; // A special, reserved ID for the singleton
+import type { System, World, ComponentName } from './core/types';
 
 /**
- * Updates the global input state in the ECS world.
- * @param world The ECS world instance.
- * @param newPos The new mouse position, or null if the mouse left the area.
+ * Creates a new, dependency-aware ECS engine.
+ * @param systems An array of systems with declared inputs and outputs.
+ * @returns An engine object with a smart `update` method.
+ * @throws If a cyclic dependency is detected between systems.
  */
-export function updateInputState(world: World, newPos: Point2D | null): void {
-    if (!world.entities.has(INPUT_STATE_ENTITY_ID)) {
-        world.entities.add(INPUT_STATE_ENTITY_ID);
+export function createEngine(systems: System[]) {
+    // 1. Topologically sort systems based on dependencies (inputs/outputs)
+    const { sorted, graph } = topologicalSort(systems);
+    console.log("Systems sorted topologically:", sorted.map(s => s.name));
+
+    /**
+     * Executes only the necessary systems based on a set of changed (dirty) components.
+     * @param world The current state of the world.
+     * @param dirtyComponents A set of component names that have changed since the last update.
+     *                      If not provided, a full update of all systems is performed.
+     */
+    function update(world: World, dirtyComponents?: Set<ComponentName>): void {
+        const dirty: Set<ComponentName> = dirtyComponents ? new Set(dirtyComponents) : new Set(Object.keys(world.components) as ComponentName[]);
+
+        for (const system of sorted) {
+            // A system should run if any of its inputs are dirty.
+            const shouldRun = system.inputs.some(input => dirty.has(input));
+
+            if (shouldRun) {
+                // console.log(`Executing system: ${system.name} due to dirty inputs:`, system.inputs.filter(i => dirty.has(i)));
+                try {
+                    system.execute(world);
+                    // After execution, mark all its outputs as dirty for subsequent systems.
+                    system.outputs.forEach(output => dirty.add(output));
+                } catch (e) {
+                    console.error(`Error executing system: ${system.name}`, e);
+                }
+            }
+        }
     }
-    world.components.inputState.set(INPUT_STATE_ENTITY_ID, { mousePosition: newPos });
+
+    return { update };
 }
 
-/**
- * Runs all data-processing systems in the correct order.
- * This function takes the world state, processes it, and returns a
- * final, flat array of objects ready for rendering.
- * @param world The ECS world instance.
- * @returns An array of KonvaRenderable objects.
- */
-export function runSystems(world: World): KonvaRenderable[] {
-    // 0. Clear all ephemeral renderable data from the previous frame.
-    // This ensures that each system generates primitives from a clean slate.
-    world.components.renderables.clear();
+// Helper function to perform topological sort
+function topologicalSort(systems: System[]): { sorted: System[], graph: Map<ComponentName, ComponentName[]> } {
+    const graph = new Map<ComponentName, ComponentName[]>();
+    const inDegree = new Map<ComponentName, number>();
+    const nameToSystem = new Map<ComponentName, System>();
 
-    // 1. Mutates world state to calculate world matrices
-    updateTransformSystem(world);
-    
-    // 2. Determine which entity is being hovered over
-    updateHitTestSystem(world);
-    
-    // 3. Process data and create renderable primitives
-    updateGeometrySystem(world);
-    updateIndicatorSystem(world);
-    updateMotifSystem(world);
+    for (const system of systems) {
+        const name = system.name as ComponentName;
+        graph.set(name, []);
+        inDegree.set(name, 0);
+        nameToSystem.set(name, system);
+    }
 
-    // 4. Add additional primitives for hovered indicators
-    updateHoverIndicatorSystem(world);
+    for (const system of systems) {
+        const name = system.name as ComponentName;
+        for (const output of system.outputs) {
+            for (const otherSystem of systems) {
+                if (system === otherSystem) continue;
+                if (otherSystem.inputs.includes(output)) {
+                    const otherName = otherSystem.name as ComponentName;
+                    graph.get(name)!.push(otherName);
+                    inDegree.set(otherName, (inDegree.get(otherName) || 0) + 1);
+                }
+            }
+        }
+    }
 
-    // 5. Run the final render system to convert primitives to Konva objects
-    return updateRenderSystem(world);
-}
+    const queue: ComponentName[] = [];
+    for (const [name, degree] of inDegree.entries()) {
+        if (degree === 0) {
+            queue.push(name);
+        }
+    }
 
-/**
- * Creates a new, empty World object.
- * The Engine class was removed in favor of a functional approach.
- * This utility function replaces the need for an engine instance just to get a world.
- * @returns A new World instance.
- */
-export function createWorld(): World {
-    return new World();
+    const sorted: System[] = [];
+    while (queue.length > 0) {
+        const name = queue.shift()!;
+        sorted.push(nameToSystem.get(name)!);
+        for (const neighborName of graph.get(name) || []) {
+            const newDegree = inDegree.get(neighborName)! - 1;
+            inDegree.set(neighborName, newDegree);
+            if (newDegree === 0) {
+                queue.push(neighborName);
+            }
+        }
+    }
+
+    if (sorted.length !== systems.length) {
+        throw new Error("Cyclic dependency detected in systems.");
+    }
+
+    return { sorted, graph };
 } 

@@ -1,41 +1,41 @@
-import type { World, EntityId } from "./core/world";
-import type { GraphicBlueprint } from "../../../src/common/asset";
+import type { World, EntityId, MetadataComponent, GeometryComponent, IndicatorComponent } from "./core/types";
 import * as Transform from "../../../src/common/transform";
-import type { MetadataComponent, GeometryComponent, IndicatorComponent } from "./core/component";
+import * as EntityManager from './core/entityManager';
+import type { GraphicBlueprint } from "../../../src/common/asset";
 
 /**
  * Recursively instantiates a GraphicBlueprint into the ECS world.
- * @param world The ECS world to populate.
+ * @param world The plain World object.
  * @param blueprint The generic graphic blueprint to instantiate.
  * @param parentEntityId The optional parent for the new entity.
  * @returns The EntityId of the newly created root entity from the blueprint.
  */
 export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, parentEntityId?: EntityId): EntityId {
-    const entityId = world.createEntity();
+    const entityId = EntityManager.createEntity(world);
 
     // --- Add components based on blueprint properties ---
     for (const prop of blueprint.properties) {
         switch (prop.type) {
             case 'metadata':
-                world.components.metadatas.set(entityId, prop.data as MetadataComponent);
+                EntityManager.setComponent(world, entityId, 'metadatas', prop.data as MetadataComponent);
                 break;
             case 'geometry':
-                world.components.geometries.set(entityId, prop.data as GeometryComponent);
+                EntityManager.setComponent(world, entityId, 'geometries', prop.data as GeometryComponent);
                 break;
             case 'indicator':
-                world.components.indicators.set(entityId, prop.data as IndicatorComponent);
+                EntityManager.setComponent(world, entityId, 'indicators', prop.data as IndicatorComponent);
                 break;
             case 'style':
-                world.components.styles.set(entityId, prop.data);
+                EntityManager.setComponent(world, entityId, 'styles', prop.data);
                 break;
             case 'transform':
-                world.components.transforms.set(entityId, { ...prop.data, worldMatrix: prop.data.matrix });
+                EntityManager.setComponent(world, entityId, 'transforms', { ...prop.data, worldMatrix: prop.data.matrix });
                 break;
             case 'motif':
-                world.components.motifs.set(entityId, true);
+                EntityManager.setComponent(world, entityId, 'motifs', true);
                 break;
             case 'hoverable':
-                world.components.hoverables.set(entityId, true);
+                EntityManager.setComponent(world, entityId, 'hoverables', true);
                 break;
         }
     }
@@ -45,11 +45,11 @@ export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, 
         ? blueprint.children.map(childBlueprint => instantiateBlueprint(world, childBlueprint, entityId))
         : [];
     
-    world.components.hierarchies.set(entityId, { parent: parentEntityId, children: childrenIds });
+    EntityManager.setComponent(world, entityId, 'hierarchies', { parent: parentEntityId, children: childrenIds });
     
     // If this is a root entity (no parent), ensure it has a transform component
-    if (parentEntityId === undefined && !world.components.transforms.has(entityId)) {
-        world.components.transforms.set(entityId, { matrix: Transform.createIdentity(), worldMatrix: Transform.createIdentity() });
+    if (parentEntityId === undefined && !EntityManager.hasComponent(world, entityId, 'transforms')) {
+        EntityManager.setComponent(world, entityId, 'transforms', { matrix: Transform.createIdentity(), worldMatrix: Transform.createIdentity() });
     }
 
     return entityId;

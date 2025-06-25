@@ -1,50 +1,39 @@
-import type { World } from "../core/world";
-import { apply as applyTransform } from '../../../../src/common/transform';
-import { isPointInPolygon } from '../../../../src/common/geometry';
+import type { System, World, InputStateComponent } from "../core/types";
+import * as EntityManager from '../core/entityManager';
 
-const INPUT_STATE_ENTITY_ID = -1; // Must match the one in engine.ts
+const INPUT_STATE_ENTITY_ID = -1; // A special, reserved ID for the singleton input state
 
 /**
- * System to determine which entity is being hovered by the mouse.
- * It reads the global mouse position from InputStateComponent and checks
- * against all entities with a HoverableComponent.
+ * System to determine which entity is being hovered.
+ * It reads the global hovered entity ID from InputStateComponent.
  * It then adds a HoveredComponent to the single entity that is hit.
  *
  * @param world The ECS world instance.
  */
-export function updateHitTestSystem(world: World): void {
+function execute(world: World): void {
+  // Directly access the components map from the plain world object
   const inputState = world.components.inputState.get(INPUT_STATE_ENTITY_ID);
-  const mousePosition = inputState?.mousePosition;
+  
+  const newHoveredEntity = inputState?.hoveredEntityId;
 
-  // Clear all previously hovered components first
+  // Clear all previously hovered components first.
+  // This is a naive implementation. A better one would track the last hovered entity.
   const previouslyHovered = Array.from(world.components.hovered.keys());
-  world.components.hovered.clear();
-
-  if (!mousePosition) {
-    // If mouse is not on canvas, nothing is hovered. We're done.
-    return;
+  for (const entityId of previouslyHovered) {
+      EntityManager.removeComponent(world, entityId, 'hovered');
   }
 
-  let newHoveredEntity: number | null = null;
-
-  for (const entityId of world.components.hoverables.keys()) {
-    const transform = world.components.transforms.get(entityId);
-    const geometry = world.components.geometries.get(entityId);
-
-    // Ensure all required components and data are present before proceeding
-    if (transform && transform.worldMatrix && geometry && geometry.shape === 'path' && Array.isArray(geometry.data)) {
-      const worldMatrix = transform.worldMatrix;
-      const worldPath = geometry.data.map(p => applyTransform(worldMatrix, p));
-      
-      if (isPointInPolygon(mousePosition, worldPath)) {
-        newHoveredEntity = entityId;
-        break; // Found a hit, no need to check others (assuming no overlaps)
-      }
+  // Set the new hovered entity
+  if (newHoveredEntity !== null && newHoveredEntity !== undefined) {
+    if (!EntityManager.hasComponent(world, newHoveredEntity, 'hovered')) {
+      EntityManager.setComponent(world, newHoveredEntity, 'hovered', true);
     }
   }
+}
 
-  if (newHoveredEntity !== null) {
-    // We only add one, ensuring the map stays small
-    world.components.hovered.set(newHoveredEntity, true);
-  }
-} 
+export const hitTestSystem: System = {
+    name: 'hittest',
+    inputs: ['inputState'],
+    outputs: ['hovered'],
+    execute
+}; 

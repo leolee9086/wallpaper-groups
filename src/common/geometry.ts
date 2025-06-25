@@ -97,7 +97,7 @@ export function getBoundingBox(points: readonly Point2D[]): Bounds {
     height: maxY - minY,
     center: Vec2.create((minX + maxX) / 2, (minY + maxY) / 2),
   };
-}
+} 
 
 /**
  * Checks if a point is inside a polygon using the ray-casting algorithm.

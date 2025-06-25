@@ -25,8 +25,8 @@ export interface TransformComponent {
 }
 
 export interface HierarchyComponent {
-    parent?: number; // EntityId
-    children: number[]; // EntityId[]
+    parent?: EntityId;
+    children: EntityId[];
 }
 
 export interface MetadataComponent {
@@ -52,7 +52,7 @@ export type HoveredComponent = true;
 
 // 用于存储全局输入状态的单例组件
 export interface InputStateComponent {
-  mousePosition: Point2D | null;
+  hoveredEntityId: number | null;
 }
 
 // @织: 新增的渲染组件,用于描述一个实体该如何被渲染
@@ -70,6 +70,64 @@ export interface RenderPrimitive {
   idSuffix: string; // 用于生成唯一的Konva ID, 因为一个实体可能有多个图元
 }
 
+
+export type EntityId = number;
+
+export type DirtyRendersComponent = boolean;
+
 /**
- * Defines the geometry of an entity.
+ * Defines the types for all component maps.
+ * This is a plain object holding maps, where each map stores component data for entities.
  */
+export type ComponentMaps = {
+    geometries: Map<EntityId, GeometryComponent>;
+    hierarchies: Map<EntityId, HierarchyComponent>;
+    metadatas: Map<EntityId, MetadataComponent>;
+    motifs: Map<EntityId, MotifComponent>;
+    styles: Map<EntityId, StyleComponent>;
+    transforms: Map<EntityId, TransformComponent>;
+    indicators: Map<EntityId, IndicatorComponent>;
+    renderables: Map<EntityId, RenderableComponent>;
+    hoverables: Map<EntityId, HoverableComponent>;
+    hovered: Map<EntityId, HoveredComponent>;
+    inputState: Map<EntityId, InputStateComponent>;
+    dirtyRenders: Map<EntityId, DirtyRendersComponent>;
+};
+
+export type ComponentName = keyof ComponentMaps;
+
+/**
+ * The World object is a pure data container for the entire ECS state.
+ * It holds no logic, only state.
+ */
+export interface World {
+    nextEntityId: EntityId;
+    entities: Set<EntityId>;
+    components: ComponentMaps;
+}
+
+/**
+ * Defines the structure for a System.
+ * Each system declares its reactive dependencies (inputs) and what it produces (outputs).
+ * The `execute` function performs the system's logic.
+ */
+export interface System {
+    name: string;
+    // Names of component maps that this system reads from.
+    inputs: ComponentName[];
+    // Names of the data collections this system writes to.
+    outputs: string[]; 
+    // The core logic of the system.
+    execute: (inputs: any) => any;
+}
+
+/**
+ * Defines the structure of a renderable object that Konva can understand.
+ * This is the final output of the ECS rendering pipeline.
+ */
+export interface KonvaRenderable {
+    id: string; // Unique key for Vue's v-for
+    entityId: number; // The original ECS entity ID
+    type: 'rect' | 'circle' | 'ellipse' | 'line' | 'image' | 'text' | 'textPath' | 'star' | 'label' | 'path' | 'regularPolygon' | 'arrow' | 'ring' | 'wedge' | 'sprite';
+    config: any; // Konva config object, e.g., { x, y, points, text, ... }
+} 

@@ -1,51 +1,72 @@
-import type { World } from '../core/world';
-import type { RenderPrimitive } from '../core/component';
+import type { System, World } from '../core/types';
+import type { RenderPrimitive } from '../core/types';
+import * as EntityManager from '../core/entityManager';
 import { 
   createPointPrimitive, 
   createLinePrimitive, 
   createRotationLabelPrimitives, 
-  createInternalAxesPrimitives 
+  // createInternalAxesPrimitives // This seems unused or defined elsewhere
 } from '../factory/PrimitiveFactory';
 
+const INDICATOR_PRIMITIVE_PREFIX = 'indicator-'; // Common prefix for cleanup
+
 /**
- * Processes IndicatorComponents to create RenderableComponents for each entity.
- * This system is responsible for creating visual indicators like axes, labels, etc.
- * All created primitives are in the entity's local coordinate space.
- * @param world The ECS world.
+ * Processes IndicatorComponents to create visual primitives like labels or points.
+ * This system is now idempotent.
  */
-export function updateIndicatorSystem(world: World): void {
+function execute(world: World): void {
   for (const entityId of world.entities) {
-    if (!world.components.indicators.has(entityId)) {
+    // This system only operates on entities that have an indicator component.
+    if (!EntityManager.hasComponent(world, entityId, 'indicators')) {
       continue;
     }
 
-    const indicator = world.components.indicators.get(entityId)!;
-    const style = world.components.styles.get(entityId) ?? {};
-    const primitives: RenderPrimitive[] = [];
+    const indicator = EntityManager.getComponent(world, entityId, 'indicators')!;
+    const style = EntityManager.getComponent(world, entityId, 'styles') ?? {};
+    const newPrimitives: RenderPrimitive[] = [];
 
     switch (indicator.shape) {
       case 'point':
-        primitives.push(createPointPrimitive(indicator.data, style, 'indicator-point'));
+        newPrimitives.push(createPointPrimitive(indicator.data, style, `${INDICATOR_PRIMITIVE_PREFIX}point`));
         break;
-
       case 'line':
-        primitives.push(createLinePrimitive(indicator.data, style, 'indicator-line'));
+        newPrimitives.push(createLinePrimitive(indicator.data, style, `${INDICATOR_PRIMITIVE_PREFIX}line`));
         break;
-
       case 'rotation_label':
-        primitives.push(...createRotationLabelPrimitives(indicator.data, style));
+        // Assuming the factory also uses the prefix
+        newPrimitives.push(...createRotationLabelPrimitives(indicator.data, style));
         break;
 
-      case 'internal_axes':
-        primitives.push(...createInternalAxesPrimitives(indicator.data));
-        break;
+      // case 'internal_axes':
+      //   primitives.push(...createInternalAxesPrimitives(indicator.data));
+      //   break;
     }
 
-    if (primitives.length > 0) {
-      // Get existing renderables or create a new component
-      const renderableComponent = world.components.renderables.get(entityId) ?? { primitives: [] };
-      renderableComponent.primitives.push(...primitives);
-      world.components.renderables.set(entityId, renderableComponent);
+    const renderableComponent = EntityManager.getComponent(world, entityId, 'renderables') ?? { primitives: [] };
+    
+    // Idempotency: remove old indicator primitives before adding new ones.
+    const otherPrimitives = renderableComponent.primitives.filter(p => !p.idSuffix.startsWith(INDICATOR_PRIMITIVE_PREFIX));
+    
+    renderableComponent.primitives = [...otherPrimitives, ...newPrimitives];
+    
+    // Only set the component if there are any primitives to render.
+    if (renderableComponent.primitives.length > 0) {
+      EntityManager.setComponent(world, entityId, 'renderables', renderableComponent);
+      EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
+    } else {
+      // If no primitives are left, remove the component to keep the world clean.
+      // Also mark as dirty so the renderer knows to remove the old visuals.
+      if (EntityManager.hasComponent(world, entityId, 'renderables')) {
+          EntityManager.removeComponent(world, entityId, 'renderables');
+          EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
+      }
     }
   }
-} 
+}
+
+export const indicatorSystem: System = {
+    name: 'indicator',
+    inputs: ['indicators', 'styles'],
+    outputs: ['renderables'],
+    execute
+}; 

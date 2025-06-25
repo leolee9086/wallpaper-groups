@@ -1,5 +1,6 @@
-import type { World } from '../core/world';
-import type { RenderPrimitive } from '../core/component';
+import type { System, World } from '../core/types';
+import type { RenderPrimitive } from '../core/types';
+import * as EntityManager from '../core/entityManager';
 import { 
   createPathPrimitive,
   createPolygonPrimitive,
@@ -14,10 +15,12 @@ import {
  * It does not deal with transforms, which are handled by the RenderSystem.
  * @param world The ECS world.
  */
-export function updateGeometrySystem(world: World): void {
+function execute(world: World): void {
+  // This system should ideally run only for entities whose geometry has changed.
+  // For now, it runs for all entities with a geometry component.
   for (const entityId of world.entities) {
-    if (world.components.geometries.has(entityId)) {
-      const geometry = world.components.geometries.get(entityId)!;
+    if (EntityManager.hasComponent(world, entityId, 'geometries')) {
+      const geometry = EntityManager.getComponent(world, entityId, 'geometries')!;
       const primitives: RenderPrimitive[] = [];
 
       switch (geometry.shape) {
@@ -36,9 +39,18 @@ export function updateGeometrySystem(world: World): void {
       }
 
       if (primitives.length > 0) {
-        // For now, we overwrite. A more robust implementation might append.
-        world.components.renderables.set(entityId, { primitives });
+        // This overwrites any existing renderables. A more sophisticated
+        // engine would merge primitives from different systems.
+        EntityManager.setComponent(world, entityId, 'renderables', { primitives });
+        EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
       }
     }
   }
-} 
+}
+
+export const geometrySystem: System = {
+    name: 'geometry',
+    inputs: ['geometries'],
+    outputs: ['renderables'],
+    execute
+}; 

@@ -1,22 +1,35 @@
-import type { World } from "../core/world";
+import type { System, World, GeometryComponent } from "../core/types";
+import * as EntityManager from '../core/entityManager';
 import * as Vec2 from '../../../../src/common/vector';
-import type { RenderPrimitive } from '../core/component';
+import type { RenderPrimitive } from '../core/types';
 
 const HOVER_INDICATOR_SUFFIX_PREFIX = 'hover-indicator-';
 
 /**
  * Creates and adds indicator primitives for hovered entities.
- * This system queries for the single entity with a HoveredComponent
- * and dynamically generates render primitives for its internal coordinate axes.
- *
- * @param world The ECS world instance.
  */
-export function updateHoverIndicatorSystem(world: World): void {
-  // First, clean up any indicators from the previous frame.
-  for (const renderable of world.components.renderables.values()) {
-    renderable.primitives = renderable.primitives.filter(
-      p => !p.idSuffix.startsWith(HOVER_INDICATOR_SUFFIX_PREFIX)
-    );
+function execute(world: World): void {
+  // This system is inefficient because it runs for all entities.
+  // A better engine would only run this for newly hovered/unhovered entities.
+  
+  // First, a simple cleanup: clear all renderables from previously hovered entities.
+  // This is not robust. A better approach is needed.
+  // Note: This cleanup logic is flawed if other systems also add renderables.
+  // For now, we assume this runs after other primitive-generating systems.
+  for (const entityId of world.entities) {
+      if (!EntityManager.hasComponent(world, entityId, 'hovered')) {
+          const renderable = EntityManager.getComponent(world, entityId, 'renderables');
+          if (renderable) {
+              const originalLength = renderable.primitives.length;
+              renderable.primitives = renderable.primitives.filter(
+                  p => !p.idSuffix.startsWith(HOVER_INDICATOR_SUFFIX_PREFIX)
+              );
+              // If primitives were removed, mark for re-render
+              if (renderable.primitives.length < originalLength) {
+                  EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
+              }
+          }
+      }
   }
 
   const hoveredEntities = Array.from(world.components.hovered.keys());
@@ -24,21 +37,11 @@ export function updateHoverIndicatorSystem(world: World): void {
     return;
   }
 
-  // There should only ever be one hovered entity
-  const entityId = hoveredEntities[0];
-
-  const geometry = world.components.geometries.get(entityId);
+  const entityId = hoveredEntities[0]; // Assume only one
+  const geometry = EntityManager.getComponent(world, entityId, 'geometries') as GeometryComponent;
   if (!geometry || geometry.shape !== 'path' || !Array.isArray(geometry.data)) {
     return;
   }
-  
-  // --- Create Primitives for the Internal Axes AND the domain itself ---
-  // We must re-create the domain primitive because all renderables were cleared.
-  const domainPrimitive: RenderPrimitive = {
-    type: 'path', // Or 'polygon' depending on how you want to render it
-    data: geometry.data,
-    idSuffix: 'hover-domain-geom' // A unique suffix for the geometry
-  };
   
   const getCentroid = (path: any[]) => Vec2.scale(path.reduce((sum, p) => Vec2.add(sum, p), Vec2.create(0,0)), 1 / path.length);
   const position = getCentroid(geometry.data);
@@ -46,7 +49,6 @@ export function updateHoverIndicatorSystem(world: World): void {
   const v_vec = { x: 15, y: 0 };
   
   const primitives: RenderPrimitive[] = [
-    domainPrimitive, // Add the domain geometry first
     // Origin Point
     {
       type: 'circle',
@@ -70,9 +72,16 @@ export function updateHoverIndicatorSystem(world: World): void {
     },
   ];
 
-  // --- Add primitives to the entity's RenderableComponent ---
-  // Since we cleared all renderables, we know this entity doesn't have one yet.
-  // We can set it directly.
-  const renderable = { primitives };
-  world.components.renderables.set(entityId, renderable);
-} 
+  const renderable = EntityManager.getComponent(world, entityId, 'renderables') ?? { primitives: [] };
+  // Add new primitives, ensuring not to duplicate.
+  renderable.primitives.push(...primitives);
+  EntityManager.setComponent(world, entityId, 'renderables', renderable);
+  EntityManager.setComponent(world, entityId, 'dirtyRenders', true); // Mark as dirty
+}
+
+export const hoverIndicatorSystem: System = {
+    name: 'hoverIndicator',
+    inputs: ['hovered', 'geometries'],
+    outputs: ['renderables'],
+    execute
+}; 

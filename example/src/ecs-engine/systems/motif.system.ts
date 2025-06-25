@@ -1,20 +1,35 @@
-import type { World } from '../core/world';
+import type { System, World } from '../core/types';
+import * as EntityManager from '../core/entityManager';
 import { createMotifLabelPrimitive } from '../factory/PrimitiveFactory';
+
+const MOTIF_LABEL_SUFFIX = 'motif-label'; // Standardized suffix for idempotency check
 
 /**
  * Creates a renderable label for all motif entities.
- * This system attaches a RenderableComponent with a text primitive
- * to entities that have a MotifComponent.
- * @param world The ECS world.
+ * This system is now idempotent.
  */
-export function updateMotifSystem(world: World): void {
+function execute(world: World): void {
   for (const entityId of world.entities) {
-    if (world.components.motifs.has(entityId)) {
-      const primitive = createMotifLabelPrimitive();
+    if (EntityManager.hasComponent(world, entityId, 'motifs')) {
 
-      const renderableComponent = world.components.renderables.get(entityId) ?? { primitives: [] };
-      renderableComponent.primitives.push(primitive);
-      world.components.renderables.set(entityId, renderableComponent);
+      const renderableComponent = EntityManager.getComponent(world, entityId, 'renderables') ?? { primitives: [] };
+
+      // Idempotency Check: Only add a motif label if one doesn't already exist.
+      const hasMotifLabel = renderableComponent.primitives.some(p => p.idSuffix === MOTIF_LABEL_SUFFIX);
+
+      if (!hasMotifLabel) {
+        const primitive = createMotifLabelPrimitive(); // This factory creates a primitive with the specific suffix
+        renderableComponent.primitives.push(primitive);
+        EntityManager.setComponent(world, entityId, 'renderables', renderableComponent);
+        EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
+      }
     }
   }
-} 
+}
+
+export const motifSystem: System = {
+    name: 'motif',
+    inputs: ['motifs'],
+    outputs: ['renderables'],
+    execute
+}; 

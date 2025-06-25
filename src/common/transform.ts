@@ -161,15 +161,35 @@ export function getRotation(m: TransformMatrix): number {
 
 /**
  * 从变换矩阵中提取缩放因子。
- * 会处理镜像（负缩放）的情况。
- * @param m - 变换矩阵
+ * @param m 变换矩阵。
  * @returns 包含x和y缩放因子的Point2D对象
  */
-export function getScale(m: TransformMatrix): Point2D {
-  const sx = Math.sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0]);
-  const sy_abs = Math.sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1]);
-  const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-  const sy = det < 0 ? -sy_abs : sy_abs;
-  
-  return Vec2.create(sx, sy);
+export function getScale(m: TransformMatrix): { x: number; y: number } {
+    const sx = Math.sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0]);
+    // The sy calculation needs to account for handedness (determinant sign)
+    const sy_abs = Math.sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1]);
+    const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+    const sy = det < 0 ? -sy_abs : sy_abs;
+    return { x: sx, y: sy };
+}
+
+/**
+ * Checks if two transformation matrices are approximately equal.
+ * @param m1 The first matrix.
+ * @param m2 The second matrix.
+ * @param epsilon The tolerance for comparison.
+ * @returns True if the matrices are considered equal, false otherwise.
+ */
+export function areEqual(m1: TransformMatrix | undefined, m2: TransformMatrix | undefined, epsilon: number = 1e-6): boolean {
+    if (!m1 || !m2) {
+        return m1 === m2;
+    }
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 2; j++) {
+            if (Math.abs(m1[i][j] - m2[i][j]) > epsilon) {
+                return false;
+            }
+        }
+    }
+    return true;
 } 

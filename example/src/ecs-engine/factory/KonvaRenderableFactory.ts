@@ -1,13 +1,13 @@
-import type { KonvaRenderable } from '../core/render-types';
-import type { RenderPrimitive, StyleComponent } from '../core/component';
+import type { KonvaRenderable, RenderPrimitive, StyleComponent } from '../core/types';
 import type { TransformMatrix, Point2D } from '../../../../src/common/types';
 import * as Transform from '../../../../src/common/transform';
 
-export function createKonvaCircle(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaCircle(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const { center, radius } = primitive.data;
     const transformedCenter = Transform.apply(m, center);
     return {
         id,
+        entityId,
         type: 'circle',
         config: {
             x: transformedCenter.x,
@@ -18,10 +18,11 @@ export function createKonvaCircle(id: string, primitive: RenderPrimitive, m: Tra
     };
 }
 
-export function createKonvaLine(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaLine(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const transformedPoints = (primitive.data as Point2D[]).map(p => Transform.apply(m, p));
     return {
         id,
+        entityId,
         type: 'line',
         config: {
             points: transformedPoints.flatMap(p => [p.x, p.y]),
@@ -32,13 +33,14 @@ export function createKonvaLine(id: string, primitive: RenderPrimitive, m: Trans
     };
 }
 
-export function createKonvaPath(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaPath(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const transformedPoints = (primitive.data as Point2D[]).map(p => Transform.apply(m, p));
     const pathData = transformedPoints
         .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
         .join(' ');
     return {
         id,
+        entityId,
         type: 'path',
         config: {
             data: pathData,
@@ -49,7 +51,7 @@ export function createKonvaPath(id: string, primitive: RenderPrimitive, m: Trans
     };
 }
 
-export function createKonvaRect(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaRect(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const { width, height } = primitive.data;
     const pos = Transform.getTranslation(m);
     const rotDegrees = Transform.getRotation(m) * (180 / Math.PI);
@@ -57,6 +59,7 @@ export function createKonvaRect(id: string, primitive: RenderPrimitive, m: Trans
 
     return {
         id,
+        entityId,
         type: 'rect',
         config: {
             ...style,
@@ -71,13 +74,14 @@ export function createKonvaRect(id: string, primitive: RenderPrimitive, m: Trans
     };
 }
 
-export function createKonvaPolygon(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaPolygon(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const transformedPoints = (primitive.data as Point2D[]).map(p => Transform.apply(m, p));
     const pathData = transformedPoints.concat(transformedPoints[0])
         .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
         .join(' ');
     return {
         id,
+        entityId,
         type: 'path',
         config: {
             data: pathData,
@@ -89,7 +93,7 @@ export function createKonvaPolygon(id: string, primitive: RenderPrimitive, m: Tr
     };
 }
 
-export function createKonvaText(id: string, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
+export function createKonvaText(id: string, entityId: number, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const localPos = primitive.data.position as Point2D;
     const worldPos = Transform.apply(m, localPos);
     
@@ -98,6 +102,7 @@ export function createKonvaText(id: string, primitive: RenderPrimitive, m: Trans
 
     return {
         id,
+        entityId,
         type: 'text',
         config: {
             ...style,

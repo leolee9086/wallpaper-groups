@@ -114,14 +114,14 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
   // --- 5. Create the 18 domain nodes by applying transforms ---
   const fundamentalDomainNodes: GraphicBlueprint[] = all18Transforms.map((transform, index) => {
     // Each motif instance needs a unique ID.
-    const motifBlueprint: GraphicBlueprint = {
+  const motifBlueprint: GraphicBlueprint = {
       id: `motif-${index}`,
-      properties: [
+    properties: [
         { type: 'metadata', data: { name: `Motif Instance ${index}`, type: 'motif' } },
-        { type: 'motif' },
-        { type: 'transform', data: { matrix: Transform.createTranslation(fundamentalDomainCentroid.x, fundamentalDomainCentroid.y) } }
-      ],
-    };
+      { type: 'motif' },
+      { type: 'transform', data: { matrix: Transform.createTranslation(fundamentalDomainCentroid.x, fundamentalDomainCentroid.y) } }
+    ],
+  };
 
     return {
       id: `fd-${index}`,
