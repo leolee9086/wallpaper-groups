@@ -32,6 +32,7 @@ export interface HierarchyComponent {
 export interface MetadataComponent {
     name: string;
     type: 'root' | 'cell' | 'fundamental_domain' | 'motif_cluster' | 'motif' | 'symmetry_element' | 'indicator' | 'asset';
+    blueprintId?: string; // @织: 新增, 用于调试, 对应GraphicBlueprint中的id
     [key: string]: any;
 }
 
@@ -49,6 +50,9 @@ export type HoverableComponent = true;
 
 // 用于标记一个实体当前正被鼠标悬浮
 export type HoveredComponent = true;
+
+// @织: 新增, 用于标记一个实体在悬停时是否应显示其内部坐标系
+export type InternalAxesDisplayableComponent = true;
 
 // 用于存储全局输入状态的单例组件
 export interface InputStateComponent {
@@ -90,6 +94,7 @@ export type ComponentMaps = {
     renderables: Map<EntityId, RenderableComponent>;
     hoverables: Map<EntityId, HoverableComponent>;
     hovered: Map<EntityId, HoveredComponent>;
+    internalAxesDisplayable: Map<EntityId, InternalAxesDisplayableComponent>;
     inputState: Map<EntityId, InputStateComponent>;
     dirtyRenders: Map<EntityId, DirtyRendersComponent>;
 };
@@ -128,6 +133,7 @@ export interface System<T extends string = string> {
 export interface KonvaRenderable {
     id: string; // Unique key for Vue's v-for
     entityId: number; // The original ECS entity ID
+    blueprintId?: string; // The original blueprint ID for debugging
     type: 'rect' | 'circle' | 'ellipse' | 'line' | 'image' | 'text' | 'textPath' | 'star' | 'label' | 'path' | 'regularPolygon' | 'arrow' | 'ring' | 'wedge' | 'sprite';
     config: any; // Konva config object, e.g., { x, y, points, text, ... }
 } 

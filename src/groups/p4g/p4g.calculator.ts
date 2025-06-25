@@ -1,70 +1,85 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义p4g群计算器的输入参数。
- * 晶格必须是正方形的。
+ * 晶格必须是正方晶格。
  */
-export interface P4GCalculatorInput {
+export interface P4gCalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
 }
 
 /**
- * p4g壁纸群的完整几何与对称信息。
- * 这是17个群中最复杂的群之一。
+ * Calculates the NodeBlueprint for a single tileable unit of the p4g wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the p4g cell.
  */
-export interface P4GSymmetryInfo extends SymmetryInfo {}
+export function calculateP4gAsset(input: P4gCalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    const center = Vec2.create(0, 0);
+    const b1_half = Vec2.scale(basis1, 0.5);
+    const b2_half = Vec2.scale(basis2, 0.5);
+    const cellVertices = [
+        Vec2.subtract(b2_half, b1_half),
+        Vec2.add(b1_half, b2_half),
+        Vec2.subtract(b1_half, b2_half),
+        Vec2.scale(Vec2.add(b1_half, b2_half), -1),
+    ];
 
-/**
- * 计算p4g壁纸群的几何与对称属性。
- * p4g在p4的4重旋转基础上，增加了滑移反射，但没有纯镜面反射。
- * @param input 包含两个等长且正交的基向量的对象。
- * @returns 一个P4GSymmetryInfo对象。
- */
-export function calculateP4GSymmetry(input: P4GCalculatorInput): P4GSymmetryInfo {
-  const { basis1, basis2 } = input;
+    const rotations = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 2));
+    
+    const reflection = Transform.createReflection(Vec2.subtract(basis2, basis1)); // reflection across y=-x
+    const translation = Transform.createTranslation(b1_half.x + b2_half.x, b1_half.y + b2_half.y);
+    const glideReflection = Transform.multiply(translation, reflection);
 
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    const transforms = rotations.flatMap(r => [r, Transform.multiply(glideReflection, r)]);
 
-  // 定义4个旋转操作
-  const angles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
-  const rotations = angles.map(angle => Transform.createRotation(angle));
+    const indicatorNodes: GraphicBlueprint[] = [
+        // TODO: Add indicators for 4-fold, 2-fold centers and glide-reflection lines
+    ];
+    
+    const fundamentalDomainPath = [center, cellVertices[2], cellVertices[3]];
 
-  // 定义1个滑移反射操作
-  // 沿对角线 y=x 反射，然后平移 (-basis2/2, basis1/2)
-  const reflectionAxis = Vec2.create(1, 1); // y=x
-  const reflection = Transform.createReflection(reflectionAxis);
-  const translationVector = Vec2.add(Vec2.scale(basis2, -0.5), Vec2.scale(basis1, 0.5));
-  const translation = Transform.createTranslation(translationVector.x, translationVector.y);
-  const glideReflection = Transform.multiply(translation, reflection);
+    const motifPosition = Vec2.scale(
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        1 / fundamentalDomainPath.length
+    );
 
-  // 组合生成8个变换
-  const transforms = [
-    ...rotations,
-    ...rotations.map(rot => Transform.multiply(glideReflection, rot))
-  ];
-
-  const motifTransforms = transforms.map((matrix): TransformedMotif => {
-    return {
-      transform: matrix,
-      coordSystem: {
-        origin: Transform.apply(matrix, Vec2.create(0,0)),
-        xAxis: Transform.apply(matrix, Vec2.create(1,0)),
-        yAxis: Transform.apply(matrix, Vec2.create(0,1)),
-      }
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'P4g Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
     };
-  });
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms,
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
+
+    const rootNode: GraphicBlueprint = {
+        id: 'p4g-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'P4g Cell', group: 'p4g', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
+
+    return rootNode;
 } 

@@ -19,6 +19,7 @@ export function createWorld(): World {
             motifs: new Map(),
             hoverables: new Map(),
             hovered: new Map(),
+            internalAxesDisplayable: new Map(),
             inputState: new Map(),
             // Ensure all component maps defined in types.ts are initialized here.
             renderables: new Map(),

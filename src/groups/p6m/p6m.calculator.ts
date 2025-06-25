@@ -1,6 +1,7 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif, TransformMatrix } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义p6m群计算器的输入参数。
@@ -12,65 +13,65 @@ export interface P6mCalculatorInput {
 }
 
 /**
- * p6m壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the p6m wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the p6m cell.
  */
-export interface P6mSymmetryInfo extends SymmetryInfo {}
+export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
+    const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
+    const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
+    const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
+    const center = Vec2.create(0, 0);
 
-/**
- * 计算p6m壁纸群的几何与对称属性。
- * @param input 包含两个六角晶格基向量的对象。
- * @returns 一个P6mSymmetryInfo对象。
- */
-export function calculateP6mSymmetry(input: P6mCalculatorInput): P6mSymmetryInfo {
-  const { basis1, basis2 } = input;
+    const rotations = Array.from({ length: 6 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 3));
+    const reflection = Transform.createReflection(basis1);
+    const transforms = rotations.flatMap(r => [r, Transform.multiply(reflection, r)]);
 
-  // Calculate the 6 vertices of the hexagonal Wigner-Seitz cell centered at (0,0)
-  const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
-  const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
-  const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
-  const cellVertices = [
-    v_q,
-    v_p,
-    Vec2.scale(v_r, -1),
-    Vec2.scale(v_q, -1),
-    Vec2.scale(v_p, -1),
-    v_r
-  ];
+    const indicatorNodes: GraphicBlueprint[] = [
+        // TODO: Add indicators for 6, 3, 2-fold centers and reflection lines
+    ];
+    
+    const fundamentalDomainPath = [center, cellVertices[0], Vec2.scale(cellVertices[0], 0.5)];
 
-  const rotationCenter = Vec2.create(0, 0);
+    const motifPosition = Vec2.scale(
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        1 / fundamentalDomainPath.length
+    );
 
-  // Generate 6 rotation transforms (0, 60, ..., 300 degrees)
-  const rotations = Array.from({ length: 6 }, (_, i) => {
-    const angle = i * Math.PI / 3; // 60 degrees * i
-    return Transform.createRotationAround(rotationCenter, angle);
-  });
-
-  // Create a base reflection matrix (e.g., across the x-axis)
-  const reflectionAxis = Vec2.create(1, 0);
-  const reflection = Transform.createReflection(reflectionAxis);
-  
-  const transforms: TransformMatrix[] = [];
-
-  // Add the 6 rotations
-  rotations.forEach(r => transforms.push(r));
-  
-  // Add the 6 combined rotation-reflection transforms (R * M)
-  rotations.forEach(r => transforms.push(Transform.multiply(r, reflection)));
-
-  const motifTransforms: TransformedMotif[] = transforms.map(t => {
-    return {
-      transform: t,
-      coordSystem: {
-        origin: rotationCenter,
-        xAxis: Transform.apply(t, Vec2.create(1, 0)),
-        yAxis: Transform.apply(t, Vec2.create(0, 1)),
-      },
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'P6m Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
     };
-  });
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices,
-    motifTransforms: motifTransforms,
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
+
+    const rootNode: GraphicBlueprint = {
+        id: 'p6m-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'P6m Cell', group: 'p6m', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
+
+    return rootNode;
 } 

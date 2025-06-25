@@ -1,70 +1,74 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义pg群计算器的输入参数。
- * 晶格必须是矩形的。
+ * 晶格可以是任意斜晶格。
  */
-export interface PGCalculatorInput {
+export interface PgCalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
 }
 
 /**
- * pg壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the pg wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the pg cell.
  */
-export interface PGSymmetryInfo extends SymmetryInfo {}
+export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    const center = Vec2.create(0, 0);
+    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
 
-/**
- * 计算pg壁纸群的几何与对称属性。
- * pg引入了滑移反射：沿一个轴镜面反射，然后平行于该轴平移半个晶格单位。
- * 我们约定，滑移反射轴平行于basis1，滑移距离为basis1长度的一半。
- * @param input 包含两个正交基向量的对象。
- * @returns 一个PGSymmetryInfo对象。
- */
-export function calculatePGSymmetry(input: PGCalculatorInput): PGSymmetryInfo {
-  const { basis1, basis2 } = input;
+    const reflection = Transform.createReflection(basis2); // reflection across basis2 (y-axis in local coords)
+    const translation = Transform.createTranslation(basis1.x / 2, basis1.y / 2); // glide by half of basis1
+    const glideReflection = Transform.multiply(translation, reflection);
 
-  // 1. 计算原胞顶点
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    const transforms = [Transform.createIdentity(), glideReflection];
 
-  // 2. 定义对称操作
+    const indicatorNodes: GraphicBlueprint[] = [
+        // TODO: Add indicators for glide reflection lines
+    ];
+    
+    // For pg, the fundamental domain covers half the cell area.
+    const fundamentalDomainPath = [center, basis1, Vec2.add(basis1, Vec2.scale(basis2, 0.5)), Vec2.scale(basis2, 0.5)];
 
-  // 操作1: 单位变换
-  const identityMotif: TransformedMotif = {
-    transform: Transform.createIdentity(),
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.create(1, 0),
-      yAxis: Vec2.create(0, 1),
-    },
-  };
+    const motifPosition = Vec2.add(Vec2.scale(basis1, 0.25), Vec2.scale(basis2, 0.25));
 
-  // 操作2: 滑移反射
-  // 步骤: a) 沿basis1的镜面反射  b) 沿basis1方向平移其长度的一半
-  const reflectionMatrix = Transform.createReflection(basis1);
-  const translationVector = Vec2.scale(basis1, 0.5);
-  const translationMatrix = Transform.createTranslation(translationVector.x, translationVector.y);
-  const glideReflectionMatrix = Transform.multiply(translationMatrix, reflectionMatrix);
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'Pg Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
+    };
 
-  const glideReflectedMotif: TransformedMotif = {
-    transform: glideReflectionMatrix,
-    coordSystem: {
-      origin: Transform.apply(glideReflectionMatrix, Vec2.create(0, 0)),
-      xAxis: Transform.apply(reflectionMatrix, Vec2.create(1, 0)), // 只反射，不平移轴
-      yAxis: Transform.apply(reflectionMatrix, Vec2.create(0, 1)), // 只反射，不平移轴
-    },
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: [identityMotif, glideReflectedMotif],
-  };
+    const rootNode: GraphicBlueprint = {
+        id: 'pg-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'Pg Cell', group: 'pg', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
+
+    return rootNode;
 } 

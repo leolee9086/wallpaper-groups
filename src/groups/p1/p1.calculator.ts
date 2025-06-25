@@ -53,9 +53,10 @@ export function calculateP1Asset(input: P1CalculatorInput): GraphicBlueprint {
         properties: [
             { type: 'metadata', data: { name: 'Fundamental Domain', type: 'fundamental_domain' } },
             { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
-            // The FD is the same as the cell, so make its own stroke invisible to avoid z-fighting.
-            // It still acts as a logical container for the motif.
-            { type: 'style', data: { stroke: 'transparent' } },
+            { type: 'style', data: { stroke: 'transparent', fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
         ],
         children: [motifBlueprint]
     };

@@ -21,20 +21,21 @@ function execute(world: World): void {
   for (const entityId of world.entities) {
     if (EntityManager.hasComponent(world, entityId, 'geometries')) {
       const geometry = EntityManager.getComponent(world, entityId, 'geometries')!;
+      const style = EntityManager.getComponent(world, entityId, 'styles');
       const primitives: RenderPrimitive[] = [];
 
       switch (geometry.shape) {
         case 'path':
-          primitives.push(createPathPrimitive(geometry.data));
+          primitives.push(createPathPrimitive(geometry.data, style));
           break;
         case 'polygon':
-          primitives.push(createPolygonPrimitive(geometry.data));
+          primitives.push(createPolygonPrimitive(geometry.data, style));
           break;
         case 'line':
-          primitives.push(createLineGeomPrimitive(geometry.data));
+          primitives.push(createLineGeomPrimitive(geometry.data, style));
           break;
         case 'point':
-          primitives.push(createPointGeomPrimitive(geometry.data));
+          primitives.push(createPointGeomPrimitive(geometry.data, style));
           break;
       }
 
@@ -50,7 +51,7 @@ function execute(world: World): void {
 
 export const geometrySystem: System = {
     name: 'geometry',
-    inputs: ['geometries'] as const,
+    inputs: ['geometries', 'styles'] as const,
     outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 

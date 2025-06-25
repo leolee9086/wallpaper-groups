@@ -17,7 +17,8 @@ export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, 
     for (const prop of blueprint.properties) {
         switch (prop.type) {
             case 'metadata':
-                EntityManager.setComponent(world, entityId, 'metadatas', prop.data as MetadataComponent);
+                const metadataWithId = { ...prop.data, blueprintId: blueprint.id };
+                EntityManager.setComponent(world, entityId, 'metadatas', metadataWithId as MetadataComponent);
                 break;
             case 'geometry':
                 EntityManager.setComponent(world, entityId, 'geometries', prop.data as GeometryComponent);
@@ -36,6 +37,9 @@ export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, 
                 break;
             case 'hoverable':
                 EntityManager.setComponent(world, entityId, 'hoverables', true);
+                break;
+            case 'displays_internal_axes_on_hover':
+                EntityManager.setComponent(world, entityId, 'internalAxesDisplayable', true);
                 break;
         }
     }

@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import type { Point2D } from '../../../src/common/types';
 import type { WallpaperCalculator } from '../wallpaper-data';
 import { useWallpaperEngine } from '../ecs-engine/vue/engine';

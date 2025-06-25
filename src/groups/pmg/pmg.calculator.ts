@@ -1,95 +1,81 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
- * 定义pmg群计算器的输入参数。
- * 晶格必须是矩形的。
+ * Defines the input parameters for the pmg group calculator.
+ * The lattice must be rectangular.
  */
-export interface PMGCalculatorInput {
+export interface PmgCalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
 }
 
 /**
- * pmg壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the pmg wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the pmg cell.
  */
-export interface PMGSymmetryInfo extends SymmetryInfo {}
+export function calculatePmgAsset(input: PmgCalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    const center = Vec2.create(0, 0);
+    const b1_half = Vec2.scale(basis1, 0.5);
+    const b2_half = Vec2.scale(basis2, 0.5);
+    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
 
-/**
- * 计算pmg壁纸群的几何与对称属性。
- * pmg包含一个镜面反射和一个与之垂直的滑移反射。
- * 约定：镜面反射沿basis1，滑移反射沿basis2（反射+平移basis1/2）。
- * @param input 包含两个正交基向量的对象。
- * @returns 一个PMGSymmetryInfo对象。
- */
-export function calculatePMGSymmetry(input: PMGCalculatorInput): PMGSymmetryInfo {
-  const { basis1, basis2 } = input;
+    const reflection_y = Transform.createReflection(basis2); // reflection across y-axis
+    const glide_x = Transform.multiply(
+        Transform.createTranslation(b1_half.x, b1_half.y), 
+        Transform.createReflection(basis1) // reflect across x-axis
+    );
+    const rot_180 = Transform.createRotationAround(b2_half, Math.PI);
 
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    const transforms = [Transform.createIdentity(), reflection_y, glide_x, rot_180];
+    
+    const indicatorNodes: GraphicBlueprint[] = [
+        // TODO: Add indicators for 2-fold centers, reflection and glide reflection lines
+    ];
 
-  // 操作1: 单位变换
-  const identityMotif: TransformedMotif = {
-    transform: Transform.createIdentity(),
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.create(1, 0),
-      yAxis: Vec2.create(0, 1),
-    },
-  };
+    const fundamentalDomainPath = [center, b1_half, Vec2.add(b1_half, b2_half), b2_half];
 
-  // 操作2: 沿 basis1 的镜面反射
-  const reflectionMatrix = Transform.createReflection(basis1);
-  const reflectedMotif: TransformedMotif = {
-    transform: reflectionMatrix,
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Transform.apply(reflectionMatrix, Vec2.create(1, 0)),
-      yAxis: Transform.apply(reflectionMatrix, Vec2.create(0, 1)),
-    },
-  };
-  
-  // 操作3: 沿 basis2 的滑移反射 (反射+平移basis1/2)
-  const glideReflectionAxis = basis2;
-  const glideReflectionMatrix = Transform.createReflection(glideReflectionAxis);
-  const glideTranslationVector = Vec2.scale(basis1, 0.5);
-  const glideTranslationMatrix = Transform.createTranslation(glideTranslationVector.x, glideTranslationVector.y);
-  const glideMatrix = Transform.multiply(glideTranslationMatrix, glideReflectionMatrix);
+    const motifPosition = Vec2.scale(
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        1 / fundamentalDomainPath.length
+    );
+    
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'Pmg Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
+    };
 
-  const glideMotif: TransformedMotif = {
-    transform: glideMatrix,
-    coordSystem: {
-      origin: Transform.apply(glideMatrix, Vec2.create(0, 0)),
-      xAxis: Transform.apply(glideReflectionMatrix, Vec2.create(1, 0)),
-      yAxis: Transform.apply(glideReflectionMatrix, Vec2.create(0, 1)),
-    },
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
 
-  // 操作4: 180度旋转 (由反射和滑移反射组合产生)
-  // R = G * M
-  const rotationMatrix = Transform.multiply(glideMatrix, reflectionMatrix);
-  const rotatedMotif: TransformedMotif = {
-    transform: rotationMatrix,
-    coordSystem: {
-      origin: Transform.apply(rotationMatrix, Vec2.create(0, 0)),
-      xAxis: Vec2.rotate(Vec2.create(1, 0), Math.PI),
-      yAxis: Vec2.rotate(Vec2.create(0, 1), Math.PI),
-    }
-  };
+    const rootNode: GraphicBlueprint = {
+        id: 'pmg-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'Pmg Cell', group: 'pmg', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: [
-      identityMotif,
-      reflectedMotif,
-      glideMotif,
-      rotatedMotif
-    ],
-  };
+    return rootNode;
 } 

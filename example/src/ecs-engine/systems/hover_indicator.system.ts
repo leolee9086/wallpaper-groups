@@ -38,6 +38,12 @@ function execute(world: World): void {
   }
 
   const entityId = hoveredEntities[0]; // Assume only one
+
+  // @织: 检查该实体是否应该显示内部坐标系
+  if (!EntityManager.hasComponent(world, entityId, 'internalAxesDisplayable')) {
+      return;
+  }
+
   const geometry = EntityManager.getComponent(world, entityId, 'geometries') as GeometryComponent;
 
   // Make the system more robust: accept both path and polygon shapes
@@ -84,7 +90,7 @@ function execute(world: World): void {
 
 export const hoverIndicatorSystem: System = {
     name: 'hoverIndicator',
-    inputs: ['hovered', 'geometries'] as const,
+    inputs: ['hovered', 'geometries', 'internalAxesDisplayable'] as const,
     outputs: ['renderables', 'dirtyRenders'] as const,
     execute
 }; 

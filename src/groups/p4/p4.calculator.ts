@@ -1,6 +1,7 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif, TransformMatrix } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义p4群计算器的输入参数。
@@ -12,49 +13,79 @@ export interface P4CalculatorInput {
 }
 
 /**
- * p4壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the p4 wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the p4 cell.
  */
-export interface P4SymmetryInfo extends SymmetryInfo {}
+export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    // --- 1. Calculate fundamental geometry ---
+    const center = Vec2.create(0, 0);
+    const b1_half = Vec2.scale(basis1, 0.5);
+    const b2_half = Vec2.scale(basis2, 0.5);
+    const cellVertices = [
+        Vec2.subtract(b2_half, b1_half), // top-left
+        Vec2.add(b1_half, b2_half),      // top-right
+        Vec2.subtract(b1_half, b2_half), // bottom-right
+        Vec2.scale(Vec2.add(b1_half, b2_half), -1), // bottom-left
+    ];
 
-/**
- * 计算p4壁纸群的几何与对称属性。
- * p4群包含绕单个中心的0、90、180、270度旋转。
- * @param input 包含两个正方晶格基向量的对象。
- * @returns 一个P4SymmetryInfo对象。
- */
-export function calculateP4Symmetry(input: P4CalculatorInput): P4SymmetryInfo {
-  const { basis1, basis2 } = input;
+    // --- 2. Calculate symmetry transformations ---
+    const transforms = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 2));
 
-  // Calculate cell vertices centered at (0,0)
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    // --- 3. Define Indicator nodes ---
+    const indicatorNodes: GraphicBlueprint[] = [
+        {
+            id: 'indicator-rotation-center-4fold',
+            properties: [
+                { type: 'metadata', data: { name: '4-fold Rotation Center', type: 'indicator' } },
+                { type: 'indicator', data: { shape: 'rotation_label', data: { position: center, startAngle: 0, endAngle: 90 } } },
+                { type: 'style', data: { fill: 'blue' } },
+            ]
+        }
+    ];
 
-  const rotationCenter = Vec2.create(0, 0);
+    // --- 4. Define the fundamental domain and its motif ---
+    const fundamentalDomainPath = [center, cellVertices[3], Vec2.add(cellVertices[3], b1_half)];
 
-  // Generate 4 rotation transforms (0, 90, 180, 270 degrees)
-  const transforms: TransformMatrix[] = Array.from({ length: 4 }, (_, i) => {
-    const angle = i * Math.PI / 2; // 90 degrees * i
-    return Transform.createRotationAround(rotationCenter, angle);
-  });
+    const motifPosition = Vec2.scale(
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        1 / fundamentalDomainPath.length
+    );
 
-  const motifTransforms: TransformedMotif[] = transforms.map(t => {
-    return {
-      transform: t,
-      coordSystem: {
-        origin: Transform.apply(t, Vec2.create(0, 0)),
-        xAxis: Transform.apply(t, Vec2.create(1, 0)),
-        yAxis: Transform.apply(t, Vec2.create(0, 1)),
-      },
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'P4 Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
     };
-  });
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: motifTransforms,
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
+
+    // --- 5. Create the Root Node Blueprint (the cell) ---
+    const rootNode: GraphicBlueprint = {
+        id: 'p4-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'P4 Cell', group: 'p4', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
+
+    return rootNode;
 } 

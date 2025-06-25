@@ -12,7 +12,8 @@ export type PropertyBlueprint =
   | { type: 'style'; data: { stroke?: string; fill?: string; lineWidth?: number; dash?: number[]; } }
   | { type: 'transform'; data: { matrix: TransformMatrix; } }
   | { type: 'motif' } // A tag property
-  | { type: 'hoverable' }; // A tag property to mark an entity as hoverable
+  | { type: 'hoverable' } // A tag property to mark an entity as hoverable
+  | { type: 'displays_internal_axes_on_hover' }; // A tag property
 
 /**
  * Describes the data for a non-geometric indicator symbol.

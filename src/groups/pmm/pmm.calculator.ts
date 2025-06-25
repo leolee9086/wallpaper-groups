@@ -1,95 +1,78 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
- * 定义pmm群计算器的输入参数。
- * 晶格必须是矩形的（基向量正交）。
+ * Defines the input parameters for the pmm group calculator.
+ * The lattice must be rectangular.
  */
-export interface PMMCalculatorInput {
+export interface PmmCalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
 }
 
 /**
- * pmm壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the pmm wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the pmm cell.
  */
-export interface PMMSymmetryInfo extends SymmetryInfo {}
+export function calculatePmmAsset(input: PmmCalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
+    const center = Vec2.create(0, 0);
+    const b1_half = Vec2.scale(basis1, 0.5);
+    const b2_half = Vec2.scale(basis2, 0.5);
+    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
 
-/**
- * 计算pmm壁纸群的几何与对称属性。
- * pmm包含两次相互垂直的镜面反射，以及一个180度旋转。
- * 原胞由4个对称的基元构成。
- * @param input 包含两个正交基向量的对象。
- * @returns 一个PMMSymmetryInfo对象。
- */
-export function calculatePMMSymmetry(input: PMMCalculatorInput): PMMSymmetryInfo {
-  const { basis1, basis2 } = input;
+    const reflection_x = Transform.createReflection(basis1); // reflection across x-axis
+    const reflection_y = Transform.createReflection(basis2); // reflection across y-axis
+    const rot_180 = Transform.createRotationAround(center, Math.PI);
 
-  // 1. 计算原胞顶点，逻辑与之前相同
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    const transforms = [Transform.createIdentity(), reflection_x, reflection_y, rot_180];
+    
+    const indicatorNodes: GraphicBlueprint[] = [
+        // TODO: Add indicators for 2-fold centers and reflection lines
+    ];
 
-  // 2. 定义4个对称操作
+    const fundamentalDomainPath = [center, b1_half, Vec2.add(b1_half, b2_half), b2_half];
 
-  // 操作1: 单位变换
-  const identityMotif: TransformedMotif = {
-    transform: Transform.createIdentity(),
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.create(1, 0),
-      yAxis: Vec2.create(0, 1),
-    },
-  };
+    const motifPosition = Vec2.scale(
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        1 / fundamentalDomainPath.length
+    );
+    
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'Pmm Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
+    };
 
-  // 操作2: 沿 basis2 的镜面反射 (水平反射)
-  const hReflectionMatrix = Transform.createReflection(basis2);
-  const hReflectedMotif: TransformedMotif = {
-    transform: hReflectionMatrix,
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Transform.apply(hReflectionMatrix, Vec2.create(1, 0)),
-      yAxis: Transform.apply(hReflectionMatrix, Vec2.create(0, 1)),
-    },
-  };
-  
-  // 操作3: 沿 basis1 的镜面反射 (垂直反射)
-  const vReflectionMatrix = Transform.createReflection(basis1);
-  const vReflectedMotif: TransformedMotif = {
-    transform: vReflectionMatrix,
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Transform.apply(vReflectionMatrix, Vec2.create(1, 0)),
-      yAxis: Transform.apply(vReflectionMatrix, Vec2.create(0, 1)),
-    },
-  };
+    const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+        id: `fd-${i}`,
+        properties: [
+            { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
+            { type: 'transform', data: { matrix: transform } },
+            { type: 'hoverable' },
+            { type: 'displays_internal_axes_on_hover' }
+        ],
+        children: [motifBlueprint],
+    }));
 
-  // 操作4: 绕中心旋转180度
-  // 这个变换可以由两次反射组合而成(hReflection * vReflection)，
-  // 但直接使用旋转更清晰。
-  const rotationAngle = Math.PI;
-  const rotationMatrix = Transform.createRotation(rotationAngle);
-  const rotatedMotif: TransformedMotif = {
-    transform: rotationMatrix,
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.rotate(Vec2.create(1, 0), rotationAngle),
-      yAxis: Vec2.rotate(Vec2.create(0, 1), rotationAngle),
-    }
-  };
+    const rootNode: GraphicBlueprint = {
+        id: 'pmm-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'Pmm Cell', group: 'pmm', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [...fundamentalDomainNodes, ...indicatorNodes],
+    };
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: [
-      identityMotif,
-      hReflectedMotif,
-      vReflectedMotif,
-      rotatedMotif
-    ],
-  };
-} 
+    return rootNode;
+}

@@ -128,9 +128,10 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
       properties: [
         { type: 'metadata', data: { name: `Fundamental Domain ${index}`, type: 'fundamental_domain' } },
         { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
-        { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1 } },
+        { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, fill: 'rgba(0,0,0,0.001)' } },
         { type: 'transform', data: { matrix: transform } },
-        { type: 'hoverable' }
+        { type: 'hoverable' },
+        { type: 'displays_internal_axes_on_hover' }
       ],
       children: [motifBlueprint],
     };

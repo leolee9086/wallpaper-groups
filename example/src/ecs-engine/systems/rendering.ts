@@ -21,6 +21,8 @@ export function generateKonvaObjectsForEntity(world: World, entityId: EntityId):
     const renderableComponent = EntityManager.getComponent(world, entityId, 'renderables')!;
     const transformComponent = EntityManager.getComponent(world, entityId, 'transforms')!;
     const entityStyle = EntityManager.getComponent(world, entityId, 'styles') ?? {};
+    const metadata = EntityManager.getComponent(world, entityId, 'metadatas');
+    const blueprintId = metadata?.blueprintId;
     const m = transformComponent.worldMatrix ?? Transform.createIdentity();
 
     for (const primitive of renderableComponent.primitives) {
@@ -31,22 +33,22 @@ export function generateKonvaObjectsForEntity(world: World, entityId: EntityId):
 
         switch (primitive.type) {
             case 'circle':
-                konvaObject = KonvaFactory.createKonvaCircle(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaCircle(id, entityId, blueprintId, primitive, m, style);
                 break;
             case 'line':
-                konvaObject = KonvaFactory.createKonvaLine(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaLine(id, entityId, blueprintId, primitive, m, style);
                 break;
             case 'path':
-                konvaObject = KonvaFactory.createKonvaPath(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaPath(id, entityId, blueprintId, primitive, m, style);
                 break;
             case 'rect':
-                konvaObject = KonvaFactory.createKonvaRect(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaRect(id, entityId, blueprintId, primitive, m, style);
                 break;
             case 'polygon':
-                konvaObject = KonvaFactory.createKonvaPolygon(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaPolygon(id, entityId, blueprintId, primitive, m, style);
                 break;
             case 'text':
-                konvaObject = KonvaFactory.createKonvaText(id, entityId, primitive, m, style);
+                konvaObject = KonvaFactory.createKonvaText(id, entityId, blueprintId, primitive, m, style);
                 break;
         }
         if (konvaObject) {

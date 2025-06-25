@@ -1,4 +1,4 @@
-import type { RenderPrimitive, StyleComponent } from '../core/component';
+import type { RenderPrimitive, StyleComponent } from '../core/types';
 import type { Point2D, Vector } from '../../../../src/common/types';
 import * as Vec2 from '../../../../src/common/vector';
 
@@ -137,37 +137,41 @@ export function createInternalAxesPrimitives(data: any): RenderPrimitive[] {
 
 // --- Geometry Primitives ---
 
-export function createPathPrimitive(data: any): RenderPrimitive {
+export function createPathPrimitive(data: any, style?: StyleComponent): RenderPrimitive {
   return {
     type: 'path',
     data: data as Point2D[],
+    style,
     idSuffix: 'geom-path',
   };
 }
 
-export function createPolygonPrimitive(data: any): RenderPrimitive {
+export function createPolygonPrimitive(data: any, style?: StyleComponent): RenderPrimitive {
   return {
     type: 'polygon',
     data: data as Point2D[],
+    style,
     idSuffix: 'geom-polygon',
   };
 }
 
-export function createLineGeomPrimitive(data: any): RenderPrimitive {
+export function createLineGeomPrimitive(data: any, style?: StyleComponent): RenderPrimitive {
   return {
     type: 'line',
     data: data as Point2D[],
+    style,
     idSuffix: 'geom-line',
   };
 }
 
-export function createPointGeomPrimitive(data: any): RenderPrimitive {
+export function createPointGeomPrimitive(data: any, style?: StyleComponent): RenderPrimitive {
   return {
     type: 'circle',
     data: {
       center: data as Point2D,
       radius: 3, // Default radius for a point
     },
+    style,
     idSuffix: 'geom-point',
   };
 }
