@@ -19,28 +19,35 @@ export interface PmgCalculatorInput {
  */
 export function calculatePmgAsset(input: PmgCalculatorInput): GraphicBlueprint {
     const { basis1, basis2 } = input;
-    const center = Vec2.create(0, 0);
+    const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
-    const cellVertices = [center, basis1, Vec2.add(basis1, basis2), basis2];
+    const center = Vec2.add(b1_half, b2_half);
+    const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
-    const reflection_y = Transform.createReflection(basis2); // reflection across y-axis
-    const glide_x = Transform.multiply(
-        Transform.createTranslation(b1_half.x, b1_half.y), 
-        Transform.createReflection(basis1) // reflect across x-axis
+    // Generator 1: Reflection across x-axis
+    const reflection_x = Transform.createReflection(basis1); 
+    
+    // Generator 2: Glide reflection. Axis is parallel to y-axis at x=a/2, glide is b/2.
+    // This is equivalent to: Reflect across Y-axis, then translate by (a, b/2)
+    const glide_y = Transform.multiply(
+        Transform.createTranslation(basis1.x, basis2.y / 2),
+        Transform.createReflection(basis2)
     );
-    const rot_180 = Transform.createRotationAround(b2_half, Math.PI);
 
-    const transforms = [Transform.createIdentity(), reflection_y, glide_x, rot_180];
+    // Derived operation: 180-degree rotation
+    const rotation = Transform.multiply(reflection_x, glide_y);
+
+    const transforms = [Transform.createIdentity(), reflection_x, glide_y, rotation];
     
     const indicatorNodes: GraphicBlueprint[] = [
         // TODO: Add indicators for 2-fold centers, reflection and glide reflection lines
     ];
 
-    const fundamentalDomainPath = [center, b1_half, Vec2.add(b1_half, b2_half), b2_half];
+    const fundamentalDomainPath = [origin, b1_half, center, b2_half];
 
     const motifPosition = Vec2.scale(
-        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), center),
+        fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
         1 / fundamentalDomainPath.length
     );
     
