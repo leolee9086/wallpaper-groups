@@ -1,4 +1,12 @@
+/**
+ * @file Vector and Point2D operations
+ * @description Provides a set of functions for 2D vector mathematics.
+ * All functions are pure and return new Point2D objects.
+ */
 import type { Point2D } from './types';
+
+// Re-export the type so it can be used with the namespace
+export type { Point2D };
 
 /**
  * 创建一个二维点/向量。

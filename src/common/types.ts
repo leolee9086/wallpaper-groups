@@ -3,6 +3,8 @@
  * @description 定义了项目中所有几何计算和图案配置所需的基础类型。
  */
 
+import type { ShapeConfig } from './shapes';
+
 /**
  * 表示二维空间中的一个点。
  * 使用`readonly`确保其不可变性，提高代码健壮性。
@@ -96,7 +98,7 @@ export interface Viewport {
   width: number;
   height: number;
   /** 视口中心在世界坐标系中的位置 */
-  center: Point;
+  center: Vector;
   /** 缩放级别 */
   zoom: number;
 }
@@ -123,18 +125,32 @@ export interface TransformedMotif {
   };
 }
 
+export interface Region {
+  /** 描述该区域边界的形状对象 (BoundaryComponent) */
+  boundary: ShapeConfig;
+  /**
+   * (可选) 一个"子区域"的迭代器，实现无限嵌套
+   */
+  children?: Iterable<Region>;
+  /**
+   * (可选) 只属于这个区域内部的对称元素指示器 (IndicatorComponent)
+   */
+  indicators?: readonly ShapeConfig[];
+  /**
+   * (可选) 描述如何在此区域内放置和变换一个基元 (MotifPlacementComponent)
+   */
+  motif?: TransformedMotif;
+}
+
 /**
- * 所有壁纸群对称信息对象的基类接口。
+ * 计算器的最终输出工具包
+ * 这是连接计算逻辑和渲染逻辑的核心接口
  */
 export interface SymmetryInfo {
-  /** 定义晶格的两个基向量。 */
-  readonly latticeVectors: readonly [Point2D, Point2D];
-
-  /** 以(0,0)为中心的原胞的顶点。 */
-  readonly cellVertices: readonly Point2D[];
-
-  /**
-   * 一个变换数组，用于从单个基元生成原胞的完整内容。
+  /** 
+   * 一个工厂函数，用于根据视口创建晶格迭代器。
+   * 该迭代器会按需、惰性地生成所有需要被渲染的顶层区域（通常是原胞），
+   * 这些区域实体已经附着了它们所需的所有组件。
    */
-  readonly motifTransforms: readonly TransformedMotif[];
+  createLatticeIterator(viewport: Viewport): Iterable<Region>;
 } 

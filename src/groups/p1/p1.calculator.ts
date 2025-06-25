@@ -1,51 +1,76 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
 
 /**
  * 定义p1群计算器的输入参数。
  * 这里的晶格是斜晶格(Oblique)，对基向量没有特殊要求。
  */
 export interface P1CalculatorInput {
-  readonly basis1: Point2D;
-  readonly basis2: Point2D;
+    readonly basis1: Point2D;
+    readonly basis2: Point2D;
 }
 
 /**
- * p1壁纸群的完整几何与对称信息。
- * 它继承自通用的SymmetryInfo接口。
+ * Calculates the NodeBlueprint for a single tileable unit of the p1 wallpaper group.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the p1 cell.
  */
-export interface P1SymmetryInfo extends SymmetryInfo {}
+export function calculateP1Asset(input: P1CalculatorInput): GraphicBlueprint {
+    const { basis1, basis2 } = input;
 
-/**
- * 计算p1壁纸群的几何与对称属性。
- * @param input 包含两个基向量的对象。
- * @returns 一个P1SymmetryInfo对象，包含生成图案所需的所有数据。
- */
-export function calculateP1Symmetry(input: P1CalculatorInput): P1SymmetryInfo {
-  const { basis1, basis2 } = input;
+    // --- 1. Calculate fundamental geometry ---
+    const origin = Vec2.create(0, 0);
+    const cellVertices: Point2D[] = [
+        origin,
+        basis1,
+        Vec2.add(basis1, basis2),
+        basis2
+    ];
 
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
+    // --- 2. Define Indicator nodes (none for p1) ---
+    const indicatorNodes: GraphicBlueprint[] = [];
 
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+    // --- 3. Define the fundamental domain and its motif ---
+    // For p1, the fundamental domain is the entire cell.
+    const fundamentalDomainPath = cellVertices;
+    
+    // Position the motif at the center of the domain, as per design.
+    const motifPosition = Vec2.scale(Vec2.add(basis1, basis2), 1/2);
 
-  // 对于p1群，仅需一次单位变换即可填满原胞。
-  const identityTransform: TransformedMotif = {
-    transform: Transform.createIdentity(),
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.create(1, 0),
-      yAxis: Vec2.create(0, 1),
-    },
-  };
+    const motifBlueprint: GraphicBlueprint = {
+        id: 'motif',
+        properties: [
+            { type: 'metadata', data: { name: 'P1 Motif', type: 'motif' } },
+            { type: 'motif' },
+            { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+        ],
+    };
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: [identityTransform],
-  };
+    const fundamentalDomainNode: GraphicBlueprint = {
+        id: 'fd-0',
+        properties: [
+            { type: 'metadata', data: { name: 'Fundamental Domain', type: 'fundamental_domain' } },
+            { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+            // The FD is the same as the cell, so make its own stroke invisible to avoid z-fighting.
+            // It still acts as a logical container for the motif.
+            { type: 'style', data: { stroke: 'transparent' } },
+        ],
+        children: [motifBlueprint]
+    };
+
+    // --- 4. Create the Root Node Blueprint (the cell) ---
+    const rootNode: GraphicBlueprint = {
+        id: 'p1-cell',
+        properties: [
+            { type: 'metadata', data: { name: 'P1 Cell', group: 'p1', type: 'cell' } },
+            { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+            { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
+            { type: 'transform', data: { matrix: Transform.createIdentity() } },
+        ],
+        children: [fundamentalDomainNode, ...indicatorNodes],
+    };
+
+    return rootNode;
 } 

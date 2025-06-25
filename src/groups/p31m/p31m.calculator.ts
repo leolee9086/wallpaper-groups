@@ -1,6 +1,23 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif, TransformMatrix } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
+
+/**
+ * A simple helper to filter for unique points within a tolerance.
+ * @param points Array of points.
+ * @param tolerance Distance tolerance.
+ * @returns A new array with unique points.
+ */
+function getUniquePoints(points: Point2D[], tolerance: number = 1e-5): Point2D[] {
+  const unique: Point2D[] = [];
+  for (const p of points) {
+    if (!unique.some(u => Vec2.distance(u, p) < tolerance)) {
+      unique.push(p);
+    }
+  }
+  return unique;
+}
 
 /**
  * 定义p31m群计算器的输入参数。
@@ -12,67 +29,122 @@ export interface P31mCalculatorInput {
 }
 
 /**
- * p31m壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the p31m wallpaper group.
+ * This function is a pure "asset generator". It has no knowledge of the ECS world.
+ * @param input The lattice vectors.
+ * @returns A NodeBlueprint describing the root of the p31m cell.
  */
-export interface P31mSymmetryInfo extends SymmetryInfo {}
-
-/**
- * 计算p31m壁纸群的几何与对称属性。
- * @param input 包含两个六角晶格基向量的对象。
- * @returns 一个P31mSymmetryInfo对象。
- */
-export function calculateP31mSymmetry(input: P31mCalculatorInput): P31mSymmetryInfo {
+export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint {
   const { basis1, basis2 } = input;
-
-  // Calculate the 6 vertices of the hexagonal Wigner-Seitz cell centered at (0,0)
+  // --- 1. Calculate fundamental geometry ---
   const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
   const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
   const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
-  const cellVertices = [
-    v_q,
-    v_p,
-    Vec2.scale(v_r, -1),
-    Vec2.scale(v_q, -1),
-    Vec2.scale(v_p, -1),
-    v_r
-  ];
+  const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
+  const center = Vec2.create(0, 0);
 
-  const rotationCenter = Vec2.create(0, 0);
+  // --- 2. Calculate symmetry transformations relative to origin ---
+  const rotations_pg = Array.from({ length: 3 }, (_, i) => Transform.createRotationAround(center, i * 2 * Math.PI / 3));
+  const reflection = Transform.createReflectionFromLine(center, cellVertices[0]);
+  const pointGroupTransforms = rotations_pg.flatMap(r => [r, Transform.multiply(reflection, r)]);
+  
+  const secondaryRotCenter = Vec2.scale(Vec2.add(cellVertices[0], cellVertices[1]), 1/3);
+  const secondaryTransforms = Array.from({ length: 3 }, (_, i) => Transform.createRotationAround(secondaryRotCenter, i * 2 * Math.PI / 3));
+  
+  const all18Transforms = pointGroupTransforms.flatMap(pg_t => secondaryTransforms.map(sec_t => Transform.multiply(pg_t, sec_t)));
 
-  // Generate 3 rotation transforms (0, 120, 240 degrees)
-  const rotations = Array.from({ length: 3 }, (_, i) => {
-    const angle = i * 2 * Math.PI / 3; // 120 degrees * i
-    return Transform.createRotationAround(rotationCenter, angle);
+  // --- 3. Define Indicator nodes for symmetry elements ---
+  const indicatorNodes: GraphicBlueprint[] = [];
+
+  // 3a. Primary 3-fold rotation center
+  indicatorNodes.push({
+    id: 'indicator-primary-rotation',
+    properties: [
+      { type: 'metadata', data: { name: 'Primary 3-fold Rotation Center', type: 'indicator_rotation_center' } },
+      { type: 'geometry', data: { shape: 'point', data: center } },
+      { type: 'indicator_data', data: { order: 3 } },
+      { type: 'style', data: { fill: 'red' } },
+    ]
   });
+
+  // 3b. Secondary 3-fold rotation centers
+  const uniqueSecondaryRotCenters = getUniquePoints(
+    pointGroupTransforms.map(t => Transform.apply(t, secondaryRotCenter))
+  );
+
+  uniqueSecondaryRotCenters.forEach((pos, i) => {
+    indicatorNodes.push({
+      id: `indicator-secondary-rotation-${i}`,
+      properties: [
+        { type: 'metadata', data: { name: `Secondary 3-fold Rotation Center ${i}`, type: 'indicator_rotation_center' } },
+        { type: 'geometry', data: { shape: 'point', data: pos } },
+        { type: 'indicator_data', data: { order: 3 } },
+        { type: 'style', data: { fill: 'purple' } },
+      ]
+    });
+  });
+
+  // 3c. Reflection Lines (3 lines, 60 degrees apart)
+  const reflectionLineVec = cellVertices[0]; // A vector defining the direction of the first line
+  for (let i = 0; i < 3; i++) {
+    const rot = Transform.createRotation(i * Math.PI / 3);
+    const lineVec = Transform.apply(rot, reflectionLineVec);
+    // Draw the line across the hexagon for better visibility
+    const lineStart = Vec2.scale(lineVec, -1); 
+    const lineEnd = lineVec;
+    indicatorNodes.push({
+      id: `indicator-reflection-line-${i}`,
+      properties: [
+        { type: 'metadata', data: { name: `Reflection Line ${i}`, type: 'indicator_reflection_line' } },
+        { type: 'geometry', data: { shape: 'line', data: [lineStart, lineEnd] } },
+        { type: 'style', data: { stroke: 'rgba(0, 255, 255, 0.8)', lineWidth: 1.5, dash: [5, 5] } },
+      ]
+    });
+  }
+
+  // --- 4. Define the SINGLE fundamental domain and its motif ---
+  const firstLargeTriangleCentroid = Vec2.scale(Vec2.add(cellVertices[0], cellVertices[1]), 1/3);
+  const fundamentalDomainPath = [center, cellVertices[0], firstLargeTriangleCentroid];
   
-  // Create a base reflection M.
-  // The reflection line is perpendicular to basis1 and passes through its midpoint.
-  const p1 = Vec2.scale(basis1, 0.5);
-  const p2 = Vec2.add(p1, { x: basis1.y, y: -basis1.x }); // Add a perpendicular vector
-  const reflection = Transform.createReflectionFromLine(p1, p2);
-
-  const transforms: TransformMatrix[] = [];
+  const fundamentalDomainCentroid = Vec2.scale(
+    fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), Vec2.create(0, 0)),
+    1 / fundamentalDomainPath.length
+  );
   
-  // Add the 3 rotations
-  rotations.forEach(r => transforms.push(r));
+  const motifBlueprint: GraphicBlueprint = {
+    id: 'motif',
+    properties: [
+      { type: 'metadata', data: { name: 'Motif Instance', type: 'motif' } },
+      { type: 'motif' },
+      { type: 'transform', data: { matrix: Transform.createTranslation(fundamentalDomainCentroid.x, fundamentalDomainCentroid.y) } }
+    ],
+  };
 
-  // Add the 3 combined rotation-reflection transforms (R * M)
-  rotations.forEach(r => transforms.push(Transform.multiply(r, reflection)));
-
-  const motifTransforms: TransformedMotif[] = transforms.map(t => {
+  // --- 5. Create the 18 domain nodes by applying transforms ---
+  const fundamentalDomainNodes: GraphicBlueprint[] = all18Transforms.map((transform, index) => {
     return {
-      transform: t,
-      coordSystem: {
-        origin: Transform.apply(t, Vec2.create(0, 0)),
-        xAxis: Transform.apply(t, Vec2.create(1, 0)),
-        yAxis: Transform.apply(t, Vec2.create(0, 1)),
-      },
+      id: `fd-${index}`,
+      properties: [
+        { type: 'metadata', data: { name: `Fundamental Domain ${index}`, type: 'fundamental_domain' } },
+        { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+        { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1 } },
+        { type: 'transform', data: { matrix: transform } },
+      ],
+      children: [motifBlueprint],
     };
   });
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices,
-    motifTransforms: motifTransforms,
+  // --- 6. Create the Root Node Blueprint (the cell) ---
+  const rootNode: GraphicBlueprint = {
+    id: 'p31m-cell',
+    properties: [
+      { type: 'metadata', data: { name: 'P31M Cell', type: 'cell' } },
+      { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+      { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2 } },
+      { type: 'transform', data: { matrix: Transform.createIdentity() } },
+    ],
+    children: [...fundamentalDomainNodes, ...indicatorNodes],
   };
+
+  return rootNode;
 } 

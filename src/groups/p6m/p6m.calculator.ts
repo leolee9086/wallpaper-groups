@@ -24,17 +24,22 @@ export interface P6mSymmetryInfo extends SymmetryInfo {}
 export function calculateP6mSymmetry(input: P6mCalculatorInput): P6mSymmetryInfo {
   const { basis1, basis2 } = input;
 
-  // Calculate cell vertices centered at (0,0)
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
+  // Calculate the 6 vertices of the hexagonal Wigner-Seitz cell centered at (0,0)
+  const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
+  const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
+  const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
+  const cellVertices = [
+    v_q,
+    v_p,
+    Vec2.scale(v_r, -1),
+    Vec2.scale(v_q, -1),
+    Vec2.scale(v_p, -1),
+    v_r
+  ];
 
   const rotationCenter = Vec2.create(0, 0);
 
-  // Generate 6 rotation transforms
+  // Generate 6 rotation transforms (0, 60, ..., 300 degrees)
   const rotations = Array.from({ length: 6 }, (_, i) => {
     const angle = i * Math.PI / 3; // 60 degrees * i
     return Transform.createRotationAround(rotationCenter, angle);
@@ -65,7 +70,7 @@ export function calculateP6mSymmetry(input: P6mCalculatorInput): P6mSymmetryInfo
 
   return {
     latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
+    cellVertices,
     motifTransforms: motifTransforms,
   };
 } 

@@ -1,69 +1,114 @@
 import * as Vec2 from '../../common/vector';
 import * as Transform from '../../common/transform';
-import type { Point2D, SymmetryInfo, TransformedMotif } from '../../common/types';
+import type { Point2D } from '../../common/types';
+import type { GraphicBlueprint } from '../../common/asset';
+
+export type P2DivisionType = 'triangle' | 'parallelogram' | 'irregular';
 
 /**
  * 定义p2群计算器的输入参数。
  * 晶格类型是斜晶格(Oblique)，与p1相同。
+ * 新增了 division 参数来控制基本域的生成方式。
  */
 export interface P2CalculatorInput {
   readonly basis1: Point2D;
   readonly basis2: Point2D;
+  readonly division: {
+    type: P2DivisionType;
+    /** For 'irregular' division, a ratio from 0 to 1 (exclusive). */
+    ratio?: number;
+  };
 }
 
 /**
- * p2壁纸群的完整几何与对称信息。
+ * Calculates the NodeBlueprint for a single tileable unit of the p2 wallpaper group.
+ * p2 adds 2-fold rotation symmetry to the translations of p1.
+ * This version supports multiple ways of defining the fundamental domain.
+ * @param input The lattice vectors and division strategy.
+ * @returns A NodeBlueprint describing the root of the p2 cell.
  */
-export interface P2SymmetryInfo extends SymmetryInfo {}
+export function calculateP2Asset(input: P2CalculatorInput): GraphicBlueprint {
+  const { basis1, basis2, division } = input;
+  const origin = Vec2.create(0, 0);
 
-/**
- * 计算p2壁纸群的几何与对称属性。
- * p2在p1的基础上，增加了绕原胞中心的180度旋转对称。
- * @param input 包含两个基向量的对象。
- * @returns 一个P2SymmetryInfo对象，包含生成图案所需的所有数据。
- */
-export function calculateP2Symmetry(input: P2CalculatorInput): P2SymmetryInfo {
-  const { basis1, basis2 } = input;
+  // --- 1. Calculate cell geometry and shared symmetry elements ---
+  const cellVertices: Point2D[] = [origin, basis1, Vec2.add(basis1, basis2), basis2];
+  const cellCenter = Vec2.scale(Vec2.add(basis1, basis2), 0.5);
 
-  // 1. 计算原胞顶点，逻辑与p1完全相同
-  const b1_half = Vec2.scale(basis1, 0.5);
-  const b2_half = Vec2.scale(basis2, 0.5);
-
-  const v0 = Vec2.scale(Vec2.add(b1_half, b2_half), -1);
-  const v1 = Vec2.subtract(b1_half, b2_half);
-  const v2 = Vec2.add(b1_half, b2_half);
-  const v3 = Vec2.subtract(b2_half, b1_half);
-
-  // 2. 定义原胞内部的对称操作
-  // p2包含两个对称操作：单位变换 和 180度旋转。
-
-  // 操作1: 单位变换
-  const identityMotif: TransformedMotif = {
-    transform: Transform.createIdentity(),
-    coordSystem: {
-      origin: Vec2.create(0, 0),
-      xAxis: Vec2.create(1, 0),
-      yAxis: Vec2.create(0, 1),
-    },
+  const rotationIndicator: GraphicBlueprint = {
+    id: `indicator-rotation-2-fold-cell-center`,
+    properties: [
+      { type: 'metadata', data: { name: `2-fold Rotation Center`, type: 'indicator' } },
+      { type: 'indicator', data: { shape: 'rotation_label', data: { position: cellCenter, startAngle: 0, endAngle: 180 } } },
+      { type: 'style', data: { fill: 'green' } },
+    ]
   };
 
-  // 操作2: 绕中心(0,0)旋转180度
-  const rotationAngle = Math.PI;
-  const rotationMatrix = Transform.createRotation(rotationAngle);
-  const rotatedMotif: TransformedMotif = {
-    transform: rotationMatrix,
-    coordSystem: {
-      // 变换后的坐标系原点
-      origin: Transform.apply(rotationMatrix, Vec2.create(0, 0)),
-      // 变换后的坐标系轴向
-      xAxis: Vec2.rotate(Vec2.create(1, 0), rotationAngle),
-      yAxis: Vec2.rotate(Vec2.create(0, 1), rotationAngle),
-    }
+  // --- 2. Define fundamental domain based on division strategy ---
+  let fundamentalDomainPath: Point2D[];
+  const transforms = [
+    Transform.createIdentity(),
+    Transform.createRotationAround(cellCenter, Math.PI)
+  ];
+
+  switch (division.type) {
+    case 'parallelogram':
+      // Divides the cell into two smaller parallelograms
+      fundamentalDomainPath = [origin, basis1, Vec2.add(basis1, Vec2.scale(basis2, 0.5)), Vec2.scale(basis2, 0.5)];
+      break;
+      
+    case 'irregular':
+      // Divides the cell with a line through the center, connecting two opposite sides.
+      const ratio = division.ratio ?? 0.25;
+      const pA = Vec2.scale(basis1, ratio);
+      const pB = Vec2.add(basis2, Vec2.scale(basis1, 1 - ratio)); // The point opposite pA through the cell center
+      fundamentalDomainPath = [origin, pA, pB, basis2];
+      break;
+
+    case 'triangle':
+    default:
+      // Default to triangle division
+      fundamentalDomainPath = [origin, basis1, cellCenter];
+      break;
+  }
+
+  // --- 3. Define the fundamental domain and its motif ---
+  const motifPosition = Vec2.scale(
+    fundamentalDomainPath.reduce((sum, p) => Vec2.add(sum, p), origin),
+    1 / fundamentalDomainPath.length
+  );
+  
+  const motifBlueprint: GraphicBlueprint = {
+    id: 'motif',
+    properties: [
+      { type: 'metadata', data: { name: 'P2 Motif', type: 'motif' } },
+      { type: 'motif' },
+      { type: 'transform', data: { matrix: Transform.createTranslation(motifPosition.x, motifPosition.y) } }
+    ],
   };
 
-  return {
-    latticeVectors: [basis1, basis2],
-    cellVertices: [v0, v1, v2, v3],
-    motifTransforms: [identityMotif, rotatedMotif],
+  const fundamentalDomainNodes: GraphicBlueprint[] = transforms.map((transform, i) => ({
+    id: `fd-${i}`,
+    properties: [
+      { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
+      { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+      { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4] } },
+      { type: 'transform', data: { matrix: transform } },
+    ],
+    children: [motifBlueprint],
+  }));
+
+  // --- 4. Create the Root Node Blueprint (the cell) ---
+  const rootNode: GraphicBlueprint = {
+    id: `p2-cell-${division.type}`,
+    properties: [
+      { type: 'metadata', data: { name: `P2 Cell (${division.type})`, group: 'p2', type: 'cell' } },
+      { type: 'geometry', data: { shape: 'path', data: cellVertices } },
+      { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 240, 250, 0.3)' } },
+      { type: 'transform', data: { matrix: Transform.createIdentity() } },
+    ],
+    children: [...fundamentalDomainNodes, rotationIndicator],
   };
+
+  return rootNode;
 } 
