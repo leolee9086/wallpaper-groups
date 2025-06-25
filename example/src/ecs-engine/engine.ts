@@ -1,9 +1,10 @@
 import { World } from "./core/world";
 import { updateTransformSystem } from "./systems/transform.system";
-import { updateGeometrySystem, type KonvaRenderable } from './systems/geometry.render.system';
-import { updateIndicatorSystem } from './systems/indicator.render.system';
-import { updateMotifLabelSystem } from './systems/motif.render.system';
-
+import { updateGeometrySystem } from './systems/geometry.system';
+import { updateIndicatorSystem } from './systems/indicator.system';
+import { updateMotifSystem } from './systems/motif.system';
+import { updateRenderSystem } from './systems/render.system';
+import type { KonvaRenderable } from './core/render-types';
 /**
  * Runs all data-processing systems in the correct order.
  * This function takes the world state, processes it, and returns a
@@ -15,13 +16,13 @@ export function runSystems(world: World): KonvaRenderable[] {
     // 1. Mutates world state to calculate world matrices
     updateTransformSystem(world);
     
-    // 2. Read world state to produce renderable objects
-    const geometryRenderables = updateGeometrySystem(world);
-    const indicatorRenderables = updateIndicatorSystem(world);
-    const motifRenderables = updateMotifLabelSystem(world);
+    // 2. Process data and create renderable primitives
+    updateGeometrySystem(world);
+    updateIndicatorSystem(world);
+    updateMotifSystem(world);
 
-    // 3. Combine and return the results
-    return [...geometryRenderables, ...indicatorRenderables, ...motifRenderables];
+    // 3. Run the final render system to convert primitives to Konva objects
+    return updateRenderSystem(world);
 }
 
 /**

@@ -5,7 +5,8 @@ import type {
     MotifComponent,
     StyleComponent,
     TransformComponent,
-    IndicatorComponent
+    IndicatorComponent,
+    RenderableComponent
 } from "./component";
 
 export type EntityId = number;
@@ -21,6 +22,7 @@ export interface ComponentManager {
     styles: Map<EntityId, StyleComponent>;
     transforms: Map<EntityId, TransformComponent>;
     indicators: Map<EntityId, IndicatorComponent>;
+    renderables: Map<EntityId, RenderableComponent>;
 }
 
 /**
@@ -37,6 +39,7 @@ export class World {
         styles: new Map(),
         transforms: new Map(),
         indicators: new Map(),
+        renderables: new Map(),
     };
 
     private _nextEntityId: EntityId = 0;

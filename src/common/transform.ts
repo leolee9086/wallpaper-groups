@@ -139,4 +139,37 @@ export function createReflectionFromLine(p1: Point2D, p2: Point2D): TransformMat
     [-2 * ab,      1 - 2 * b2, 2 * b * c],
     [0,            0,          1        ]
   ];
+}
+
+/**
+ * 从变换矩阵中提取平移向量。
+ * @param m - 变换矩阵
+ * @returns Point2D
+ */
+export function getTranslation(m: TransformMatrix): Point2D {
+  return Vec2.create(m[0][2], m[1][2]);
+}
+
+/**
+ * 从变换矩阵中提取旋转角度。
+ * @param m - 变换矩阵
+ * @returns 角度 (弧度)
+ */
+export function getRotation(m: TransformMatrix): number {
+  return Math.atan2(m[1][0], m[0][0]);
+}
+
+/**
+ * 从变换矩阵中提取缩放因子。
+ * 会处理镜像（负缩放）的情况。
+ * @param m - 变换矩阵
+ * @returns 包含x和y缩放因子的Point2D对象
+ */
+export function getScale(m: TransformMatrix): Point2D {
+  const sx = Math.sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0]);
+  const sy_abs = Math.sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1]);
+  const det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+  const sy = det < 0 ? -sy_abs : sy_abs;
+  
+  return Vec2.create(sx, sy);
 } 

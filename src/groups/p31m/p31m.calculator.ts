@@ -62,7 +62,7 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
     properties: [
       { type: 'metadata', data: { name: 'Primary 3-fold Rotation Center', type: 'indicator_rotation_center' } },
       { type: 'geometry', data: { shape: 'point', data: center } },
-      { type: 'indicator_data', data: { order: 3 } },
+      { type: 'indicator', data: { shape: 'point', data: center } },
       { type: 'style', data: { fill: 'red' } },
     ]
   });
@@ -78,7 +78,7 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
       properties: [
         { type: 'metadata', data: { name: `Secondary 3-fold Rotation Center ${i}`, type: 'indicator_rotation_center' } },
         { type: 'geometry', data: { shape: 'point', data: pos } },
-        { type: 'indicator_data', data: { order: 3 } },
+        { type: 'indicator', data: { shape: 'point', data: pos } },
         { type: 'style', data: { fill: 'purple' } },
       ]
     });
@@ -111,17 +111,18 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
     1 / fundamentalDomainPath.length
   );
   
-  const motifBlueprint: GraphicBlueprint = {
-    id: 'motif',
-    properties: [
-      { type: 'metadata', data: { name: 'Motif Instance', type: 'motif' } },
-      { type: 'motif' },
-      { type: 'transform', data: { matrix: Transform.createTranslation(fundamentalDomainCentroid.x, fundamentalDomainCentroid.y) } }
-    ],
-  };
-
   // --- 5. Create the 18 domain nodes by applying transforms ---
   const fundamentalDomainNodes: GraphicBlueprint[] = all18Transforms.map((transform, index) => {
+    // Each motif instance needs a unique ID.
+    const motifBlueprint: GraphicBlueprint = {
+      id: `motif-${index}`,
+      properties: [
+        { type: 'metadata', data: { name: `Motif Instance ${index}`, type: 'motif' } },
+        { type: 'motif' },
+        { type: 'transform', data: { matrix: Transform.createTranslation(fundamentalDomainCentroid.x, fundamentalDomainCentroid.y) } }
+      ],
+    };
+
     return {
       id: `fd-${index}`,
       properties: [
@@ -133,6 +134,38 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
       children: [motifBlueprint],
     };
   });
+
+  // Add internal coordinate system indicators for each transformed domain
+  const getCentroid = (path: Point2D[]) => {
+    return Vec2.scale(
+      path.reduce((sum, p) => Vec2.add(sum, p), Vec2.create(0,0)),
+      1 / path.length
+    );
+  }
+  const internalAxesIndicators: GraphicBlueprint[] = all18Transforms.map((transform, index) => {
+    return {
+      id: `internal-axes-indicator-${index}`,
+      properties: [
+        { type: 'metadata', data: { name: `Internal Axes ${index}`, type: 'indicator' } },
+        {
+          type: 'indicator',
+          data: {
+            shape: 'internal_axes',
+            data: {
+              position: getCentroid(fundamentalDomainPath.slice(0, 3)),
+              u_vec: { x: 0, y: 15 },
+              v_vec: { x: 15, y: 0 },
+              u_style: { stroke: 'green', lineWidth: 0.75, dash: [2, 2] },
+              v_style: { stroke: 'red', lineWidth: 0.75, dash: [2, 2] },
+              origin_style: { fill: 'black', radius: 1.5 }
+            }
+          }
+        },
+        { type: 'transform', data: { matrix: transform } },
+      ]
+    };
+  });
+  indicatorNodes.push(...internalAxesIndicators);
 
   // --- 6. Create the Root Node Blueprint (the cell) ---
   const rootNode: GraphicBlueprint = {
