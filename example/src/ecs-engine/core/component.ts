@@ -34,6 +34,6 @@ export interface MetadataComponent {
 export type MotifComponent = true;
 //跟geom形状完全一致但是由indicator系统渲染
 export type IndicatorComponent = {
-  shape: 'rotation_label'|'line'|'path' | 'circle'  | 'point';
+  shape: 'rotation_label'|'line'|'path' | 'circle'  | 'point' | 'internal_axes';
   data: any;
 };

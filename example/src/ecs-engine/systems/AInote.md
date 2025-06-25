@@ -4,6 +4,15 @@
 
 ## 织的修改记录
 
+### 2025-06-25 - 重构 Indicator 渲染逻辑
+
+- **文件**: `indicator.render.system.ts`
+- **修改**:
+    1.  将 `createPointRenderable`, `createLineRenderable`, `createRotationLabelRenderable`, `createInternalAxesRenderable` 等函数移至 `factory/KonvaRenderableFactory.ts`。
+    2.  清理了该文件中不再需要的 `Transform`, `Vec2`, `Point2D` 等导入。
+    3.  现在该文件只包含 `updateIndicatorSystem`，其依赖于从工厂导入的创建函数。
+- **原因**: 将渲染对象的创建逻辑集中到工厂模块中，使 `indicator.render.system.ts` 更专注于系统层面的更新循环，提高了代码的模块化和可维护性。
+
 ### 2025-06-25 - 分离 Path 和 Polygon 渲染逻辑
 
 - **文件**: `geometry.render.system.ts`

@@ -119,48 +119,31 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
       1 / path.length
     );
   }
-  // 添加基本单元内部元点坐标轴的指示器,这个是内部元点
-  const originIndicators: GraphicBlueprint[] = transforms.map((transform, index) => {
+  // 添加基本单元内部坐标系指示器
+  const internalAxesIndicators: GraphicBlueprint[] = transforms.map((transform, index) => {
     return {
-      id: `origin-indicator-${index}`,
+      id: `internal-axes-indicator-${index}`,
       properties: [
-        { type: 'metadata', data: { name: `Origin ${index}`, type: 'indicator' } },
+        { type: 'metadata', data: { name: `Internal Axes ${index}`, type: 'indicator' } },
         {
-          type: 'indicator', data: {
-            shape: 'point',
-            data: getCentroid(fundamentalDomainPath.slice(0, 3))
+          type: 'indicator',
+          data: {
+            shape: 'internal_axes',
+            data: {
+              position: getCentroid(fundamentalDomainPath.slice(0, 3)),
+              u_vec: { x: 0, y: 15 },
+              v_vec: { x: 15, y: 0 },
+              u_style: { stroke: 'green', lineWidth: 0.75, dash: [2, 2] },
+              v_style: { stroke: 'red', lineWidth: 0.75, dash: [2, 2] },
+              origin_style: { fill: 'black', radius: 1.5 }
+            }
           }
         },
         { type: 'transform', data: { matrix: transform } },
       ]
     };
   });
-  // 添加基本单元内部坐标系,u轴和v轴
-  const internalAxisUIndiucators: GraphicBlueprint[] = transforms.map((transform, index) => {
-    return {
-      id: `internal-axis-indicator-u-${index}`,
-      properties: [
-        { type: 'metadata', data: { name: `Internal Axis ${index}`, type: 'indicator' } },
-        { type: 'indicator', data: { shape: 'line', data: [getCentroid(fundamentalDomainPath.slice(0, 3)), { x: getCentroid(fundamentalDomainPath.slice(0, 3)).x, y: getCentroid(fundamentalDomainPath.slice(0, 3)).y + 15 }] } },
-        { type: 'style', data: { stroke: 'green', lineWidth: 0.5, dash: [1, 1] } },
-        { type: 'transform', data: { matrix: transform } },
-      ]
-    };
-  });
-  const internalAxisVIndiucators: GraphicBlueprint[] = transforms.map((transform, index) => {
-    return {
-      id: `internal-axis-indicator-v-${index}`,
-      properties: [
-        { type: 'metadata', data: { name: `Internal Axis ${index}`, type: 'indicator' } },
-        { type: 'indicator', data: { shape: 'line', data: [getCentroid(fundamentalDomainPath.slice(0, 3)), { x: getCentroid(fundamentalDomainPath.slice(0, 3)).x + 15, y: getCentroid(fundamentalDomainPath.slice(0, 3)).y }] } },
-        { type: 'style', data: { stroke: 'red', lineWidth: 0.5, dash: [1, 1] } },
-        { type: 'transform', data: { matrix: transform } },
-      ]
-    };
-  });
-  indicatorNodes.push(...originIndicators);
-  indicatorNodes.push(...internalAxisUIndiucators);
-  indicatorNodes.push(...internalAxisVIndiucators);
+  indicatorNodes.push(...internalAxesIndicators);
 
 
   // --- 6. 组合成最终的根节点蓝图 ---

@@ -7,6 +7,7 @@ export interface KonvaRenderable {
     id: string; // Unique key for Vue's v-for
     type: 'path' | 'line' | 'circle' | 'text';
     config: any; // Konva config object
+    metadata?: any; // Metadata for the renderable object
 }
 
 export function updateGeometrySystem(world: World): KonvaRenderable[] {
@@ -40,6 +41,7 @@ export function updateGeometrySystem(world: World): KonvaRenderable[] {
                         closed: false,
                     },
                 });
+                
             }
             else if (geometry.shape === 'polygon' && Array.isArray(geometry.data)) {
                 const transformedPoints = geometry.data.map((p: Point2D) => Transform.apply(m, p));
