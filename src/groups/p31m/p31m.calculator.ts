@@ -130,42 +130,11 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
         { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
         { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1 } },
         { type: 'transform', data: { matrix: transform } },
+        { type: 'hoverable' }
       ],
       children: [motifBlueprint],
     };
   });
-
-  // Add internal coordinate system indicators for each transformed domain
-  const getCentroid = (path: Point2D[]) => {
-    return Vec2.scale(
-      path.reduce((sum, p) => Vec2.add(sum, p), Vec2.create(0,0)),
-      1 / path.length
-    );
-  }
-  const internalAxesIndicators: GraphicBlueprint[] = all18Transforms.map((transform, index) => {
-    return {
-      id: `internal-axes-indicator-${index}`,
-      properties: [
-        { type: 'metadata', data: { name: `Internal Axes ${index}`, type: 'indicator' } },
-        {
-          type: 'indicator',
-          data: {
-            shape: 'internal_axes',
-            data: {
-              position: getCentroid(fundamentalDomainPath.slice(0, 3)),
-              u_vec: { x: 0, y: 15 },
-              v_vec: { x: 15, y: 0 },
-              u_style: { stroke: 'green', lineWidth: 0.75, dash: [2, 2] },
-              v_style: { stroke: 'red', lineWidth: 0.75, dash: [2, 2] },
-              origin_style: { fill: 'black', radius: 1.5 }
-            }
-          }
-        },
-        { type: 'transform', data: { matrix: transform } },
-      ]
-    };
-  });
-  indicatorNodes.push(...internalAxesIndicators);
 
   // --- 6. Create the Root Node Blueprint (the cell) ---
   const rootNode: GraphicBlueprint = {

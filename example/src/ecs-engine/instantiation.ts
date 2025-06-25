@@ -34,6 +34,9 @@ export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, 
             case 'motif':
                 world.components.motifs.set(entityId, true);
                 break;
+            case 'hoverable':
+                world.components.hoverables.set(entityId, true);
+                break;
         }
     }
 

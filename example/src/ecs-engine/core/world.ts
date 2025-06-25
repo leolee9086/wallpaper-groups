@@ -6,7 +6,10 @@ import type {
     StyleComponent,
     TransformComponent,
     IndicatorComponent,
-    RenderableComponent
+    RenderableComponent,
+    HoverableComponent,
+    HoveredComponent,
+    InputStateComponent
 } from "./component";
 
 export type EntityId = number;
@@ -23,6 +26,9 @@ export interface ComponentManager {
     transforms: Map<EntityId, TransformComponent>;
     indicators: Map<EntityId, IndicatorComponent>;
     renderables: Map<EntityId, RenderableComponent>;
+    hoverables: Map<EntityId, HoverableComponent>;
+    hovered: Map<EntityId, HoveredComponent>;
+    inputState: Map<EntityId, InputStateComponent>;
 }
 
 /**
@@ -40,6 +46,9 @@ export class World {
         transforms: new Map(),
         indicators: new Map(),
         renderables: new Map(),
+        hoverables: new Map(),
+        hovered: new Map(),
+        inputState: new Map(),
     };
 
     private _nextEntityId: EntityId = 0;
