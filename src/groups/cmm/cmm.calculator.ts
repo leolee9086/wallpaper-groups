@@ -27,7 +27,6 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
 
     const reflection_x = Transform.createReflection(Vec2.create(1, 0)); // Reflection across Y axis
     const reflection_y = Transform.createReflection(Vec2.create(0, 1)); // Reflection across X axis
-    const rot_180_origin = Transform.createRotationAround(origin, Math.PI);
 
     // The 8 symmetry operations for the cmm group
     const transforms = [
