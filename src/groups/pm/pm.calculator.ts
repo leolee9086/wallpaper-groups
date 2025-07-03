@@ -13,19 +13,44 @@ export interface PmCalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建pm壁纸图案。
+ */
+export interface PmUserInput {
+    readonly width: number;  // 晶格宽度
+    readonly height: number; // 晶格高度
+    readonly reflectionDirection?: 'horizontal' | 'vertical'; // 反射方向（可选，默认为horizontal）
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the pm wallpaper group.
  * pm (p1m1) has one direction of reflection, perpendicular to one axis.
  * We assume basis1 and basis2 are orthogonal, and reflection lines are parallel to basis2.
  * @param input The orthogonal lattice vectors.
  * @returns A NodeBlueprint describing the root of the pm cell.
  */
-export function calculatePmAsset(input: PmCalculatorInput): GraphicBlueprint {
+export function calculatePmAsset(input: PmCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
   const { basis1, basis2 } = input;
   const origin = Vec2.create(0, 0);
 
   // --- 1. Calculate fundamental geometry ---
   // The cell is a rectangle defined by orthogonal basis vectors.
   const cellVertices: Point2D[] = [origin, basis1, Vec2.add(basis1, basis2), basis2];
+  
+  // --- tilingUnitNode: 平移单元边界（正交晶格本身就是最小矩形平铺单元） ---
+  const tilingUnitNode: GraphicBlueprint = {
+    id: 'tiling-unit',
+    properties: [
+      { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+      { type: 'geometry', data: { shape: 'polygon', data: cellVertices } },
+      { type: 'style', data: {
+        stroke: 'rgba(0, 128, 0, 0.8)',
+        lineWidth: 2,
+        dash: [1, 1],
+        fill: 'transparent'
+      }},
+      { type: 'transform', data: { matrix: Transform.createIdentity() } }
+    ]
+  };
   
   // The fundamental domain is half of the cell, a rectangle.
   const b1_half = Vec2.scale(basis1, 0.5);
@@ -97,5 +122,19 @@ export function calculatePmAsset(input: PmCalculatorInput): GraphicBlueprint {
     children: [...fundamentalDomainNodes, ...indicatorNodes],
   };
 
-  return rootNode;
+  return { blueprint: rootNode, tilingUnitNode };
+}
+
+/**
+ * 从用户友好参数创建pm壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns pm图案的GraphicBlueprint
+ */
+export function createPmFromUserInput(userInput: PmUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的宽高参数转换为正交晶格向量
+    const basis1 = Vec2.create(userInput.width, 0);
+    const basis2 = Vec2.create(0, userInput.height);
+    
+    // 调用现有的计算函数
+    return calculatePmAsset({ basis1, basis2 });
 } 

@@ -17,7 +17,7 @@ export interface CmmCalculatorInput {
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the cmm cell.
  */
-export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
+export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
@@ -84,6 +84,28 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
         children: [motifBlueprint],
     }));
 
+    // 最小矩形平铺单元（以原点和basis1*2, basis2*2为顶点的矩形）
+    const tilingUnitVertices = [
+        origin,
+        Vec2.create(basis1.x * 2, 0),
+        Vec2.create(basis1.x * 2, basis1.y * 2),
+        Vec2.create(0, basis1.y * 2)
+    ];
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
+
     const rootNode: GraphicBlueprint = {
         id: 'cmm-cell',
         properties: [
@@ -95,5 +117,18 @@ export function calculateCmmAsset(input: CmmCalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes, ...indicatorNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
+}
+
+// 用户友好输入接口
+export interface CmmUserInput {
+    readonly cellWidth: number;
+    readonly cellHeight: number;
+}
+
+// 用户友好输入转为标准输入
+export function createCmmFromUserInput(userInput: CmmUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
+    const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
+    return calculateCmmAsset({ basis1, basis2 });
 } 

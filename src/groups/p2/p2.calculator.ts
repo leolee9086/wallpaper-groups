@@ -20,6 +20,22 @@ export interface P2CalculatorInput {
   };
 }
 
+export interface P2UserInput {
+  cellWidth: number;
+  cellHeight: number;
+  offset: number;
+  division: {
+    type: P2DivisionType;
+    ratio?: number;
+  };
+}
+
+export function createP2FromUserInput(userInput: P2UserInput): { blueprint: GraphicBlueprint, tilingUnitNode?: GraphicBlueprint } {
+  const basis1 = { x: userInput.cellWidth, y: 0 };
+  const basis2 = { x: userInput.offset, y: userInput.cellHeight };
+  return calculateP2Asset({ basis1, basis2, division: userInput.division });
+}
+
 /**
  * Calculates the NodeBlueprint for a single tileable unit of the p2 wallpaper group.
  * p2 adds 2-fold rotation symmetry to the translations of p1.
@@ -27,7 +43,7 @@ export interface P2CalculatorInput {
  * @param input The lattice vectors and division strategy.
  * @returns A NodeBlueprint describing the root of the p2 cell.
  */
-export function calculateP2Asset(input: P2CalculatorInput): GraphicBlueprint {
+export function calculateP2Asset(input: P2CalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode?: GraphicBlueprint } {
   const { basis1, basis2, division } = input;
   const origin = Vec2.create(0, 0);
 
@@ -68,7 +84,7 @@ export function calculateP2Asset(input: P2CalculatorInput): GraphicBlueprint {
     case 'triangle':
     default:
       // Default to triangle division
-      fundamentalDomainPath = [origin, basis1, cellCenter];
+      fundamentalDomainPath = [origin, basis1, basis2];
       break;
   }
 
@@ -91,7 +107,7 @@ export function calculateP2Asset(input: P2CalculatorInput): GraphicBlueprint {
     id: `fd-${i}`,
     properties: [
       { type: 'metadata', data: { name: `Fundamental Domain ${i}`, type: 'fundamental_domain' } },
-      { type: 'geometry', data: { shape: 'path', data: fundamentalDomainPath } },
+      { type: 'geometry', data: { shape: 'polygon', data: fundamentalDomainPath } },
       { type: 'style', data: { stroke: 'rgba(255, 165, 0, 0.7)', lineWidth: 1, dash: [4, 4], fill: 'rgba(0,0,0,0.001)' } },
       { type: 'transform', data: { matrix: transform } },
       { type: 'hoverable' },
@@ -112,5 +128,35 @@ export function calculateP2Asset(input: P2CalculatorInput): GraphicBlueprint {
     children: [...fundamentalDomainNodes, rotationIndicator],
   };
 
-  return rootNode;
+  // --- 5. 判断是否为正交矩形格，生成矩形平铺单元 ---
+  let tilingUnitNode: GraphicBlueprint | undefined = undefined;
+  try{
+  const isOrthogonal = Math.abs(basis1.x * basis2.x + basis1.y * basis2.y) < 1e-6;
+  const isAxisAligned = (basis1.y === 0 && basis2.x === 0);
+  if (isOrthogonal && isAxisAligned) {
+    const tilingUnitVertices = [
+      origin,
+      { x: basis1.x, y: 0 },
+      { x: basis1.x, y: basis2.y },
+      { x: 0, y: basis2.y }
+    ];
+    tilingUnitNode = {
+      id: 'tiling-unit',
+      properties: [
+        { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+        { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+        { type: 'style', data: {
+          stroke: 'rgba(0, 128, 0, 0.8)',
+          lineWidth: 2,
+          dash: [1, 1],
+          fill: 'transparent'
+        }},
+        { type: 'transform', data: { matrix: Transform.createIdentity() } }
+      ]
+    };
+  }
+  }catch(e){
+    console.error(e);
+  }
+  return { blueprint: rootNode, tilingUnitNode };
 } 

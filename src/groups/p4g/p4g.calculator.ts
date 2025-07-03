@@ -22,7 +22,6 @@ export function calculateP4gAsset(input: P4gCalculatorInput): GraphicBlueprint {
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
-    const center = Vec2.add(b1_half, b2_half);
     const cellVertices = [
         Vec2.subtract(b2_half, b1_half),
         Vec2.add(b1_half, b2_half),

@@ -13,17 +13,56 @@ export interface P6mCalculatorInput {
 }
 
 /**
+ * 用户友好输入接口
+ */
+export interface P6mUserInput {
+    edgeLength: number; // 六角形的边长
+}
+
+/**
+ * 用户友好输入转为标准输入
+ */
+export function createP6mFromUserInput(userInput: P6mUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    const a = userInput.edgeLength;
+    const basis1 = { x: a, y: 0 };
+    const basis2 = { x: a / 2, y: a * Math.sqrt(3) / 2 };
+    return calculateP6mAsset({ basis1, basis2 });
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the p6m wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the p6m cell.
  */
-export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
+export function calculateP6mAsset(input: P6mCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
     const v_q = Vec2.scale(Vec2.subtract(Vec2.scale(basis1, 2), basis2), 1/3);
     const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
     const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
     const origin = Vec2.create(0, 0);
+
+    // --- tilingUnitNode: 正交平铺矩形单元 ---
+    const tilingUnitVertices = [
+        basis2,
+        Vec2.subtract(basis2, basis1),
+        Vec2.scale(basis2, -1),
+        Vec2.add(basis1, Vec2.scale(basis2, -1))
+    ];
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
 
     const rotations = Array.from({ length: 6 }, (_, i) => Transform.createRotationAround(origin, i * Math.PI / 3));
     const reflection = Transform.createReflection(basis1);
@@ -77,5 +116,5 @@ export function calculateP6mAsset(input: P6mCalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes, ...indicatorNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

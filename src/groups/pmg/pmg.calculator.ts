@@ -13,17 +13,55 @@ export interface PmgCalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建pmg壁纸图案。
+ */
+export interface PmgUserInput {
+    readonly width: number;  // 晶格宽度
+    readonly height: number; // 晶格高度
+}
+
+/**
+ * 从用户友好参数创建pmg壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns pmg图案的GraphicBlueprint
+ */
+export function createPmgFromUserInput(userInput: PmgUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的宽高参数转换为矩形晶格向量
+    const basis1 = Vec2.create(userInput.width, 0);
+    const basis2 = Vec2.create(0, userInput.height);
+    
+    // 调用现有的计算函数
+    return calculatePmgAsset({ basis1, basis2 });
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the pmg wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the pmg cell.
  */
-export function calculatePmgAsset(input: PmgCalculatorInput): GraphicBlueprint {
+export function calculatePmgAsset(input: PmgCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
     const center = Vec2.add(b1_half, b2_half);
     const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
+
+    // --- tilingUnitNode: 矩形平铺单元（矩形晶格本身就是最小矩形平铺单元） ---
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: cellVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
 
     // Generator 1: Reflection across x-axis
     const reflection_x = Transform.createReflection(basis1); 
@@ -84,5 +122,5 @@ export function calculatePmgAsset(input: PmgCalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes, ...indicatorNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

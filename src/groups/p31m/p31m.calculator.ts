@@ -28,13 +28,26 @@ export interface P31mCalculatorInput {
   readonly basis2: Point2D;
 }
 
+// 用户友好输入接口
+export interface P31mUserInput {
+    edgeLength: number; // 六角形的边长
+}
+
+// 用户友好输入转为标准输入
+export function createP31mFromUserInput(userInput: P31mUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    const a = userInput.edgeLength;
+    const basis1 = { x: a, y: 0 };
+    const basis2 = { x: a / 2, y: a * Math.sqrt(3) / 2 };
+    return calculateP31mAsset({ basis1, basis2 });
+}
+
 /**
  * Calculates the NodeBlueprint for a single tileable unit of the p31m wallpaper group.
  * This function is a pure "asset generator". It has no knowledge of the ECS world.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the p31m cell.
  */
-export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint {
+export function calculateP31mAsset(input: P31mCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
   const { basis1, basis2 } = input;
   // --- 1. Calculate fundamental geometry ---
   const v_p = Vec2.scale(Vec2.add(basis1, basis2), 1/3);
@@ -42,6 +55,28 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
   const v_r = Vec2.scale(Vec2.subtract(basis1, Vec2.scale(basis2, 2)), 1/3);
   const cellVertices = [v_q, v_p, Vec2.scale(v_r, -1), Vec2.scale(v_q, -1), Vec2.scale(v_p, -1), v_r];
   const center = Vec2.create(0, 0);
+
+  // --- tilingUnitNode: 正交平铺矩形单元 ---
+  const tilingUnitVertices = [
+    basis2,
+    Vec2.add(Vec2.scale(basis1, -1), basis2),
+    Vec2.scale(basis2, -1),
+    Vec2.add(basis1, Vec2.scale(basis2, -1))
+];
+  const tilingUnitNode: GraphicBlueprint = {
+    id: 'tiling-unit',
+    properties: [
+      { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+      { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+      { type: 'style', data: {
+        stroke: 'rgba(0, 128, 0, 0.8)',
+        lineWidth: 2,
+        dash: [1, 1],
+        fill: 'transparent'
+      }},
+      { type: 'transform', data: { matrix: Transform.createIdentity() } }
+    ]
+  };
 
   // --- 2. Calculate symmetry transformations relative to origin ---
   const rotations_pg = Array.from({ length: 3 }, (_, i) => Transform.createRotationAround(center, i * 2 * Math.PI / 3));
@@ -149,5 +184,5 @@ export function calculateP31mAsset(input: P31mCalculatorInput): GraphicBlueprint
     children: [...fundamentalDomainNodes, ...indicatorNodes],
   };
 
-  return rootNode;
+  return { blueprint: rootNode, tilingUnitNode };
 } 

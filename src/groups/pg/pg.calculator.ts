@@ -13,14 +13,52 @@ export interface PgCalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建pg壁纸图案。
+ */
+export interface PgUserInput {
+    readonly width: number;  // 晶格宽度
+    readonly height: number; // 晶格高度
+}
+
+/**
+ * 从用户友好参数创建pg壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns pg图案的GraphicBlueprint
+ */
+export function createPgFromUserInput(userInput: PgUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的宽高参数转换为矩形晶格向量
+    const basis1 = Vec2.create(userInput.width, 0);
+    const basis2 = Vec2.create(0, userInput.height);
+    
+    // 调用现有的计算函数
+    return calculatePgAsset({ basis1, basis2 });
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the pg wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the pg cell.
  */
-export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
+export function calculatePgAsset(input: PgCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
+
+    // --- tilingUnitNode: 矩形平铺单元（矩形晶格本身就是最小矩形平铺单元） ---
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: cellVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
 
     // Glide reflection for the pg group.
     // This transformation maps a point (x, y) to (x + a/2, b - y).
@@ -73,5 +111,5 @@ export function calculatePgAsset(input: PgCalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes, ...indicatorNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

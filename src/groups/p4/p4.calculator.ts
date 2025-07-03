@@ -13,11 +13,32 @@ export interface P4CalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建p4壁纸图案。
+ */
+export interface P4UserInput {
+    readonly edgeLength: number; // 正方形边长
+}
+
+/**
+ * 从用户友好参数创建p4壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns p4图案的GraphicBlueprint
+ */
+export function createP4FromUserInput(userInput: P4UserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的边长参数转换为正方晶格向量
+    const basis1 = Vec2.create(userInput.edgeLength, 0);
+    const basis2 = Vec2.create(0, userInput.edgeLength);
+    
+    // 调用现有的计算函数
+    return calculateP4Asset({ basis1, basis2 });
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the p4 wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the p4 cell.
  */
-export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
+export function calculateP4Asset(input: P4CalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     // --- 1. Calculate fundamental geometry ---
     const origin = Vec2.create(0, 0);
@@ -31,20 +52,27 @@ export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
         Vec2.scale(Vec2.add(b1_half, b2_half), -1), // bottom-left
     ];
 
+    // --- tilingUnitNode: 矩形平铺单元（正方晶格本身就是最小矩形平铺单元） ---
+    const tilingUnitVertices = cellVertices;
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
+
     // --- 2. Calculate symmetry transformations ---
     const transforms = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(center, i * Math.PI / 2));
 
-    // --- 3. Define Indicator nodes ---
-    const indicatorNodes: GraphicBlueprint[] = [
-        {
-            id: 'indicator-rotation-center-4fold',
-            properties: [
-                { type: 'metadata', data: { name: '4-fold Rotation Center', type: 'indicator' } },
-                { type: 'indicator', data: { shape: 'rotation_label', data: { position: center, startAngle: 0, endAngle: 90 } } },
-                { type: 'style', data: { fill: 'blue' } },
-            ]
-        }
-    ];
+  
 
     // --- 4. Define the fundamental domain and its motif ---
     const fundamentalDomainPath = [origin, b1_half,center, b2_half];
@@ -88,5 +116,5 @@ export function calculateP4Asset(input: P4CalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

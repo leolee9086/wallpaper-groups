@@ -54,7 +54,17 @@ export function rebuildWorldFromProps(
     // Create the singleton entity for input state
     EntityManager.setComponent(world, INPUT_STATE_ENTITY_ID, 'inputState', { hoveredEntityId: null });
 
-    const assetBlueprint = calculator(basis);
+    // 兼容新版calculator返回{ blueprint, tilingUnitNode }结构
+    let assetBlueprint: GraphicBlueprint;
+    let tilingUnitNode: GraphicBlueprint | undefined;
+    const result = calculator(basis) as any;
+    if ('blueprint' in result && 'tilingUnitNode' in result) {
+        assetBlueprint = result.blueprint as GraphicBlueprint;
+        tilingUnitNode = result.tilingUnitNode as GraphicBlueprint;
+    } else {
+        assetBlueprint = result as GraphicBlueprint;
+        tilingUnitNode = undefined;
+    }
     const gridRange = calculateGridRange(width, height, basis.basis1, basis.basis2);
 
     for (let i = gridRange.minI; i <= gridRange.maxI; i++) {
@@ -67,6 +77,11 @@ export function rebuildWorldFromProps(
                     Transform.createTranslation(latticeTranslation.x, latticeTranslation.y),
                     transform.matrix
                 );
+            }
+            // 只在主格（0,0）实例化tilingUnitNode
+            if (tilingUnitNode && i === 0 && j === 0) {
+                const tilingEntityId = instantiateBlueprint(world, tilingUnitNode);
+                // tilingUnitNode默认在原点，无需平移
             }
         }
     }

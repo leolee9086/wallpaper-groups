@@ -13,11 +13,32 @@ export interface P4mCalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建p4m壁纸图案。
+ */
+export interface P4mUserInput {
+    readonly edgeLength: number; // 正方形边长
+}
+
+/**
+ * 从用户友好参数创建p4m壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns p4m图案的GraphicBlueprint
+ */
+export function createP4mFromUserInput(userInput: P4mUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的边长参数转换为正方晶格向量
+    const basis1 = Vec2.create(userInput.edgeLength, 0);
+    const basis2 = Vec2.create(0, userInput.edgeLength);
+    
+    // 调用现有的计算函数
+    return calculateP4mAsset({ basis1, basis2 });
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the p4m wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the p4m cell.
  */
-export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
+export function calculateP4mAsset(input: P4mCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
@@ -30,14 +51,28 @@ export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
         Vec2.scale(Vec2.add(b1_half, b2_half), -1),
     ];
 
+    // --- tilingUnitNode: 矩形平铺单元（正方晶格本身就是最小矩形平铺单元） ---
+    const tilingUnitVertices = cellVertices;
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
+
     const rotations = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(origin, i * Math.PI / 2));
     const reflection = Transform.createReflection(Vec2.create(1, 0)); // reflect across x-axis
     const transforms = rotations.flatMap(r => [r, Transform.multiply(reflection, r)]);
 
-    const indicatorNodes: GraphicBlueprint[] = [
-        // TODO: Add indicators for 4-fold, 2-fold centers and reflection lines
-    ];
-    
+ 
     // The fundamental domain for p4m is a 1/8th triangle of the cell.
     // Its vertices are at a 4-fold center, a 2-fold center, and a point on a reflection line.
     const fundamentalDomainPath = [origin, b1_half, center];
@@ -77,8 +112,8 @@ export function calculateP4mAsset(input: P4mCalculatorInput): GraphicBlueprint {
             { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
             { type: 'transform', data: { matrix: Transform.createIdentity() } },
         ],
-        children: [...fundamentalDomainNodes, ...indicatorNodes],
+        children: [...fundamentalDomainNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

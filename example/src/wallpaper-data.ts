@@ -1,8 +1,5 @@
 import type { Point2D } from "../../src/common/types";
 import type { GraphicBlueprint } from "../../src/common/asset";
-
-// import { calculateCmAsset } from '../../src/groups/cm/cm.calculator';
-// ... import other calculators
 import { calculateP1Asset } from '../../src/groups/p1/p1.calculator';
 import { calculateP2Asset } from '../../src/groups/p2/p2.calculator';
 import { calculatePmAsset } from '../../src/groups/pm/pm.calculator';
@@ -47,11 +44,6 @@ const rectangularBasis = {
 const hexagonalBasis = {
     basis1: { x: 100, y: 0 },
     basis2: { x: 50, y: 86.6 },
-};
-
-const obliqueBasis = {
-    basis1: { x: 120, y: 0 },
-    basis2: { x: 40, y: 90 },
 };
 
 export const wallpaperData: Record<string, WallpaperGroupData> = {
@@ -171,5 +163,4 @@ export const wallpaperData: Record<string, WallpaperGroupData> = {
         calculator: calculatePmmAsset,
         basis: rectangularBasis,
     },
-    // ... other wallpaper groups will be added here
 }; 
