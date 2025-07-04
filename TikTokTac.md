@@ -80,6 +80,8 @@
 - [ ] 
 
 ### ✅ 已解决 (最近3个)
+- [x] **RenderableFactory重构**: 将KonvaRenderableFactory.ts拆分为RenderableFactory目录结构，创建了forKonva子目录，按图元类型组织文件（basic.ts、geometry.ts、motif.ts），为多渲染器支持奠定基础 (2025-07-04 16:42)
+- [x] **GeomPrimitivesFactory重构**: 将PrimitiveFactory.ts拆分为多个专门的文件，创建了GeomPrimitivesFactory目录结构，包含basic.ts、geometry.ts、indicators.ts、motif.ts，并补充了镜像标记、滑移反射等对称群符号的预设 (2025-07-04 16:35)
 - [x] **cmm群indicator数据结构不匹配**: 修复了cmm.calculator.ts中rotation_label indicator的数据结构，从`{ center, order }`改为`{ position, startAngle, endAngle }`，解决了渲染时的`Cannot read properties of undefined (reading 'x')`错误 (2025-07-04 14:54)
 
 ### 🔧 正在解决

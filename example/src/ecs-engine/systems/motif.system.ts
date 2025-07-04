@@ -1,6 +1,6 @@
 import type { System, World } from '../core/types';
 import * as EntityManager from '../core/entityManager';
-import { createMotifLabelPrimitive } from '../factory/PrimitiveFactory';
+import { createMotifLabelPrimitive } from '../factory/GeomPrimitivesFactory';
 
 const MOTIF_LABEL_SUFFIX = 'motif-label'; // Standardized suffix for idempotency check
 

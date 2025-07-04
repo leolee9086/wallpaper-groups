@@ -1,7 +1,7 @@
 import type { World, KonvaRenderable, EntityId } from '../core/types';
 import * as Transform from '../../../../src/common/transform';
 import * as EntityManager from '../core/entityManager';
-import * as KonvaFactory from '../factory/KonvaRenderableFactory';
+import { createKonvaRenderable } from '../factory/RenderableFactory';
 
 /**
  * Generates all necessary KonvaRenderable objects for a single entity.
@@ -29,31 +29,8 @@ export function generateKonvaObjectsForEntity(world: World, entityId: EntityId):
         const id = `render-${entityId}-${primitive.idSuffix}`;
         const style = { ...entityStyle, ...primitive.style };
 
-        let konvaObject: KonvaRenderable | null = null;
-
-        switch (primitive.type) {
-            case 'circle':
-                konvaObject = KonvaFactory.createKonvaCircle(id, entityId, blueprintId, primitive, m, style);
-                break;
-            case 'line':
-                konvaObject = KonvaFactory.createKonvaLine(id, entityId, blueprintId, primitive, m, style);
-                break;
-            case 'path':
-                konvaObject = KonvaFactory.createKonvaPath(id, entityId, blueprintId, primitive, m, style);
-                break;
-            case 'rect':
-                konvaObject = KonvaFactory.createKonvaRect(id, entityId, blueprintId, primitive, m, style);
-                break;
-            case 'polygon':
-                konvaObject = KonvaFactory.createKonvaPolygon(id, entityId, blueprintId, primitive, m, style);
-                break;
-            case 'text':
-                konvaObject = KonvaFactory.createKonvaText(id, entityId, blueprintId, primitive, m, style);
-                break;
-        }
-        if (konvaObject) {
-            konvaRenderables.push(konvaObject);
-        }
+        const konvaObject = createKonvaRenderable(primitive, m, style, entityId, blueprintId, primitive.idSuffix);
+        konvaRenderables.push(konvaObject);
     }
 
     return konvaRenderables;

@@ -6,7 +6,7 @@ import {
   createLinePrimitive, 
   createRotationLabelPrimitives, 
   createInternalAxesPrimitives,
-} from '../factory/PrimitiveFactory';
+} from '../factory/GeomPrimitivesFactory';
 
 const INDICATOR_PRIMITIVE_PREFIX = 'indicator-'; // Common prefix for cleanup
 

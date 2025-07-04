@@ -105,12 +105,14 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
         properties: [
             { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
             { type: 'geometry', data: { shape: 'polygon', data: centeredVertices } },
-            { type: 'style', data: {
-                stroke: 'rgba(0, 128, 0, 0.8)',
-                lineWidth: 2,
-                dash: [1, 1],
-                fill: 'transparent'
-            }},
+            {
+                type: 'style', data: {
+                    stroke: 'rgba(0, 128, 0, 0.8)',
+                    lineWidth: 2,
+                    dash: [1, 1],
+                    fill: 'transparent'
+                }
+            },
             { type: 'transform', data: { matrix: Transform.createIdentity() } }
         ]
     };
@@ -137,15 +139,15 @@ export interface CmmUserInput {
 
 // cmm群参数schema
 export const cmmSchema = (z: any) => ({
-  cellWidth: z.number().min(10).max(500).default(120).describe('晶格宽度'),
-  cellHeight: z.number().min(10).max(500).default(80).describe('晶格高度')
+    cellWidth: z.number().min(10).max(500).default(120).describe('晶格宽度'),
+    cellHeight: z.number().min(10).max(500).default(80).describe('晶格高度')
 });
 
 // basis转换函数
 export function createCmmBasisFromUserInput(userInput: CmmUserInput): { basis1: Point2D, basis2: Point2D } {
-  const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
-  const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
-  return { basis1, basis2 };
+    const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
+    const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
+    return { basis1, basis2 };
 }
 
 // 用户友好输入转为标准输入

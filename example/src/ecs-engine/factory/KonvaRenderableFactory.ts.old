@@ -101,10 +101,8 @@ export function createKonvaPolygon(id: string, entityId: number, blueprintId: st
 export function createKonvaText(id: string, entityId: number, blueprintId: string | undefined, primitive: RenderPrimitive, m: TransformMatrix, style: Partial<StyleComponent>): KonvaRenderable {
     const localPos = primitive.data.position as Point2D;
     const worldPos = Transform.apply(m, localPos);
-    
     const rotDegrees = Transform.getRotation(m) * (180 / Math.PI);
     const scale = Transform.getScale(m);
-
     return {
         id,
         entityId,

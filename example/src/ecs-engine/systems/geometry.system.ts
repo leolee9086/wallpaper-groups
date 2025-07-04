@@ -6,7 +6,7 @@ import {
   createPolygonPrimitive,
   createLineGeomPrimitive,
   createPointGeomPrimitive
-} from '../factory/PrimitiveFactory';
+} from '../factory/GeomPrimitivesFactory';
 
 /**
  * Processes GeometryComponents to create RenderableComponents for each entity.
