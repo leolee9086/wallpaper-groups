@@ -18,7 +18,9 @@ function getUniquePoints(points: Point2D[], tolerance: number = 1e-5): Point2D[]
   }
   return unique;
 }
-
+export const p31mSchema = (z: any) => ({
+  edgeLength: z.number().min(10).max(300).default(100).describe('六角格边长')
+});
 /**
  * 定义p31m群计算器的输入参数。
  * 晶格必须是六角晶格。
@@ -35,10 +37,15 @@ export interface P31mUserInput {
 
 // 用户友好输入转为标准输入
 export function createP31mFromUserInput(userInput: P31mUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
-    const a = userInput.edgeLength;
-    const basis1 = { x: a, y: 0 };
-    const basis2 = { x: a / 2, y: a * Math.sqrt(3) / 2 };
-    return calculateP31mAsset({ basis1, basis2 });
+    return calculateP31mAsset(createP31mBasisFromUserInput(userInput));
+}
+
+export function createP31mBasisFromUserInput(userInput: P31mUserInput): { basis1: Point2D, basis2: Point2D } {
+  const a = userInput.edgeLength;
+  return {
+    basis1: { x: a, y: 0 },
+    basis2: { x: a / 2, y: a * Math.sqrt(3) / 2 }
+  };
 }
 
 /**

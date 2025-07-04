@@ -38,10 +38,10 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
 
     const indicatorNodes: GraphicBlueprint[] = [
         // 2-fold rotation centers
-        { id: 'rot-center-origin', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: origin, order: 2 } } }] },
-        { id: 'rot-center-b1_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: b1_half, order: 2 } } }] },
-        { id: 'rot-center-b2_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: b2_half, order: 2 } } }] },
-        { id: 'rot-center-center', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { center: cellCenter, order: 2 } } }] },
+        { id: 'rot-center-origin', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: origin, startAngle: 0, endAngle: 180 } } }] },
+        { id: 'rot-center-b1_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: b1_half, startAngle: 0, endAngle: 180 } } }] },
+        { id: 'rot-center-b2_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: b2_half, startAngle: 0, endAngle: 180 } } }] },
+        { id: 'rot-center-center', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: cellCenter, startAngle: 0, endAngle: 180 } } }] },
         // Reflection lines
         { id: 'ref-line-x', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis2], style: 'reflection' } } }] },
         { id: 'ref-line-y', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis1], style: 'reflection' } } }] },
@@ -91,11 +91,20 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
         Vec2.create(basis1.x * 2, basis1.y * 2),
         Vec2.create(0, basis1.y * 2)
     ];
+    // 计算中心点
+    const xs = tilingUnitVertices.map(p => p.x);
+    const ys = tilingUnitVertices.map(p => p.y);
+    const center = Vec2.create(
+        (Math.max(...xs) + Math.min(...xs)) / 2,
+        (Math.max(...ys) + Math.min(...ys)) / 2
+    );
+    // 平移所有点，使主格中心为原点
+    const centeredVertices = tilingUnitVertices.map(p => Vec2.subtract(p, center));
     const tilingUnitNode: GraphicBlueprint = {
         id: 'tiling-unit',
         properties: [
             { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
-            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'geometry', data: { shape: 'polygon', data: centeredVertices } },
             { type: 'style', data: {
                 stroke: 'rgba(0, 128, 0, 0.8)',
                 lineWidth: 2,
@@ -124,6 +133,19 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
 export interface CmmUserInput {
     readonly cellWidth: number;
     readonly cellHeight: number;
+}
+
+// cmm群参数schema
+export const cmmSchema = (z: any) => ({
+  cellWidth: z.number().min(10).max(500).default(120).describe('晶格宽度'),
+  cellHeight: z.number().min(10).max(500).default(80).describe('晶格高度')
+});
+
+// basis转换函数
+export function createCmmBasisFromUserInput(userInput: CmmUserInput): { basis1: Point2D, basis2: Point2D } {
+  const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
+  const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
+  return { basis1, basis2 };
 }
 
 // 用户友好输入转为标准输入

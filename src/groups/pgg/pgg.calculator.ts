@@ -3,6 +3,12 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// pgg群参数schema
+export const pggSchema = (z: any) => ({
+  width: z.number().min(10).max(500).default(150).describe('晶格宽度'),
+  height: z.number().min(10).max(500).default(100).describe('晶格高度')
+});
+
 /**
  * Defines the input parameters for the pgg group calculator.
  * The lattice must be rectangular.
@@ -32,6 +38,14 @@ export function createPggFromUserInput(userInput: PggUserInput): { blueprint: Gr
     
     // 调用现有的计算函数
     return calculatePggAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createPggBasisFromUserInput(userInput: PggUserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.width, y: 0 },
+    basis2: { x: 0, y: userInput.height }
+  };
 }
 
 /**

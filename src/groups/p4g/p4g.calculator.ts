@@ -3,6 +3,11 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// p4g群参数schema
+export const p4gSchema = (z: any) => ({
+  edgeLength: z.number().min(10).max(300).default(100).describe('正方形边长')
+});
+
 /**
  * 定义p4g群计算器的输入参数。
  * 晶格必须是正方晶格。
@@ -13,11 +18,40 @@ export interface P4gCalculatorInput {
 }
 
 /**
+ * 用户友好输入参数，用于创建p4g壁纸图案。
+ */
+export interface P4gUserInput {
+    readonly edgeLength: number; // 正方形边长
+}
+
+/**
+ * 从用户友好参数创建p4g壁纸图案。
+ * @param userInput 用户友好输入参数
+ * @returns p4g图案的GraphicBlueprint
+ */
+export function createP4gFromUserInput(userInput: P4gUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+    // 将用户友好的边长参数转换为正方晶格向量
+    const basis1 = Vec2.create(userInput.edgeLength, 0);
+    const basis2 = Vec2.create(0, userInput.edgeLength);
+    
+    // 调用现有的计算函数
+    return calculateP4gAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createP4gBasisFromUserInput(userInput: P4gUserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.edgeLength, y: 0 },
+    basis2: { x: 0, y: userInput.edgeLength }
+  };
+}
+
+/**
  * Calculates the NodeBlueprint for a single tileable unit of the p4g wallpaper group.
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the p4g cell.
  */
-export function calculateP4gAsset(input: P4gCalculatorInput): GraphicBlueprint {
+export function calculateP4gAsset(input: P4gCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
@@ -28,6 +62,23 @@ export function calculateP4gAsset(input: P4gCalculatorInput): GraphicBlueprint {
         Vec2.subtract(b1_half, b2_half),
         Vec2.scale(Vec2.add(b1_half, b2_half), -1),
     ];
+
+    // --- tilingUnitNode: 矩形平铺单元（正方晶格本身就是最小矩形平铺单元） ---
+    const tilingUnitVertices =cellVertices;
+    const tilingUnitNode: GraphicBlueprint = {
+        id: 'tiling-unit',
+        properties: [
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'style', data: {
+                stroke: 'rgba(0, 128, 0, 0.8)',
+                lineWidth: 2,
+                dash: [1, 1],
+                fill: 'transparent'
+            }},
+            { type: 'transform', data: { matrix: Transform.createIdentity() } }
+        ]
+    };
 
     const rotations = Array.from({ length: 4 }, (_, i) => Transform.createRotationAround(origin, i * Math.PI / 2));
     
@@ -91,5 +142,5 @@ export function calculateP4gAsset(input: P4gCalculatorInput): GraphicBlueprint {
         children: [...fundamentalDomainNodes, ...indicatorNodes],
     };
 
-    return rootNode;
+    return { blueprint: rootNode, tilingUnitNode };
 } 

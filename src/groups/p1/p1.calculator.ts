@@ -3,6 +3,13 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// p1群参数schema
+export const p1Schema = (z: any) => ({
+  cellWidth: z.number().min(10).max(300).default(100).describe('晶格宽度'),
+  cellHeight: z.number().min(10).max(300).default(100).describe('晶格高度'),
+  offset: z.number().min(-100).max(100).default(20).describe('x方向偏移')
+});
+
 /**
  * 定义p1群计算器的输入参数。
  * 这里的晶格是斜晶格(Oblique)，我们假定basis1是水平方向单位向量,简化传入参数
@@ -124,4 +131,12 @@ export function createP1FromUserInput(userInput: P1UserInput): { blueprint: Grap
     const basis1 = { x: userInput.cellWidth, y: 0 };
     const basis2 = { x: userInput.offset, y: userInput.cellHeight };
     return calculateP1Asset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createP1BasisFromUserInput(userInput: P1UserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.cellWidth, y: 0 },
+    basis2: { x: userInput.offset, y: userInput.cellHeight }
+  };
 } 

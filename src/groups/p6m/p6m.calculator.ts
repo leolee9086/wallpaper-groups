@@ -3,6 +3,11 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// p6m群参数schema
+export const p6mSchema = (z: any) => ({
+  edgeLength: z.number().min(10).max(300).default(100).describe('六角格边长')
+});
+
 /**
  * 定义p6m群计算器的输入参数。
  * 晶格必须是六角晶格。
@@ -27,6 +32,15 @@ export function createP6mFromUserInput(userInput: P6mUserInput): { blueprint: Gr
     const basis1 = { x: a, y: 0 };
     const basis2 = { x: a / 2, y: a * Math.sqrt(3) / 2 };
     return calculateP6mAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createP6mBasisFromUserInput(userInput: P6mUserInput): { basis1: Point2D, basis2: Point2D } {
+  const a = userInput.edgeLength;
+  return {
+    basis1: { x: a, y: 0 },
+    basis2: { x: a / 2, y: a * Math.sqrt(3) / 2 }
+  };
 }
 
 /**

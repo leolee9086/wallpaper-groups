@@ -3,6 +3,17 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// cm群的参数schema声明,设计为默认使用zod校验
+/**
+ * @param z zod
+ * @returns zod schema
+ */
+export const cmSchema = (z: any) => ({
+    cellWidth: z.number().min(10).max(500).default(120).describe('晶格宽度'),
+    cellHeight: z.number().min(10).max(500).default(80).describe('晶格高度'),
+    mirrorDirection: z.enum(['horizontal', 'vertical']).default('horizontal').describe('镜像方向')
+});
+
 /**
  * Defines the input parameters for the cm group calculator.
  * The lattice must be centered rectangular.
@@ -35,6 +46,11 @@ export function createCmFromUserInput(userInput: CmUserInput): { blueprint: Grap
     // 调用现有的计算函数
     return calculateCmAsset({ basis1, basis2 });
 }
+export function createCmBasisFromUserInput(userInput: CmUserInput): { basis1: Point2D, basis2: Point2D } {
+    const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
+    const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
+    return { basis1, basis2 };
+}
 /**
  * Calculates the NodeBlueprint for a single tileable unit of the cm wallpaper group.
  * @param input The lattice vectors.
@@ -50,6 +66,15 @@ export function calculateCmAsset(input: CmCalculatorInput): { blueprint: Graphic
         Vec2.create(basis1.x*2, basis1.y*2),
         Vec2.create(0, basis1.y*2)
     ];
+    // 计算中心点
+    const xs = tilingUnitVertices.map(p => p.x);
+    const ys = tilingUnitVertices.map(p => p.y);
+    const center = Vec2.create(
+        (Math.max(...xs) + Math.min(...xs)) / 2,
+        (Math.max(...ys) + Math.min(...ys)) / 2
+    );
+    // 平移所有点，使主格中心为原点
+    const centeredVertices = tilingUnitVertices.map(p => Vec2.subtract(p, center));
 
     const reflection = Transform.createReflection(Vec2.create(0, 1)); // Reflection across a line parallel to basis2
 
@@ -93,7 +118,7 @@ export function calculateCmAsset(input: CmCalculatorInput): { blueprint: Graphic
         id: 'tiling-unit',
         properties: [
             { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
-            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
+            { type: 'geometry', data: { shape: 'polygon', data: centeredVertices } },
             { type: 'style', data: { 
                 stroke: 'rgba(0, 128, 0, 0.8)', 
                 lineWidth: 2, 
@@ -103,6 +128,7 @@ export function calculateCmAsset(input: CmCalculatorInput): { blueprint: Graphic
             { type: 'transform', data: { matrix: Transform.createIdentity() } }
         ]
     };
+    
 
     const rootNode: GraphicBlueprint = {
         id: 'cm-cell',

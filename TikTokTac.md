@@ -80,7 +80,7 @@
 - [ ] 
 
 ### ✅ 已解决 (最近3个)
-*暂无*
+- [x] **cmm群indicator数据结构不匹配**: 修复了cmm.calculator.ts中rotation_label indicator的数据结构，从`{ center, order }`改为`{ position, startAngle, endAngle }`，解决了渲染时的`Cannot read properties of undefined (reading 'x')`错误 (2025-07-04 14:54)
 
 ### 🔧 正在解决
 - [ ] 核心数据结构定义 (当前循环进行中)

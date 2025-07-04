@@ -3,6 +3,12 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// pg群参数schema
+export const pgSchema = (z: any) => ({
+  width: z.number().min(10).max(500).default(150).describe('晶格宽度'),
+  height: z.number().min(10).max(500).default(100).describe('晶格高度')
+});
+
 /**
  * 定义pg群计算器的输入参数。
  * 晶格必须是矩形晶格。
@@ -32,6 +38,14 @@ export function createPgFromUserInput(userInput: PgUserInput): { blueprint: Grap
     
     // 调用现有的计算函数
     return calculatePgAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createPgBasisFromUserInput(userInput: PgUserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.width, y: 0 },
+    basis2: { x: 0, y: userInput.height }
+  };
 }
 
 /**

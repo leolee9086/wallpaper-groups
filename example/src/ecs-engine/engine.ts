@@ -6,7 +6,7 @@ import type { System, World, ComponentName } from './core/types';
  * @returns An engine object with a smart `update` method.
  * @throws If a cyclic dependency is detected between systems.
  */
-export function createEngine(systems: System[]) {
+export function createEngine(systems: System[],metaData: any) {
     const sortedSystems = topologicalSort(systems);
     console.log("Systems sorted topologically:", sortedSystems.map(s => s.name));
 
@@ -24,7 +24,7 @@ export function createEngine(systems: System[]) {
                     system.execute(world);
                     system.outputs.forEach(output => dirty.add(output));
                 } catch (e) {
-                    console.error(`Error executing system: ${system.name}`, e);
+                    console.error(`Error executing system: ${system.name}`,metaData,world, system.inputs, system.outputs, e);
                 }
             }
         }

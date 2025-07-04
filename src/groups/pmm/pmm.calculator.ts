@@ -3,6 +3,12 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// pmm群参数schema
+export const pmmSchema = (z: any) => ({
+  width: z.number().min(10).max(500).default(150).describe('晶格宽度'),
+  height: z.number().min(10).max(500).default(100).describe('晶格高度')
+});
+
 /**
  * Defines the input parameters for the pmm group calculator.
  * The lattice must be rectangular.
@@ -32,6 +38,14 @@ export function createPmmFromUserInput(userInput: PmmUserInput): { blueprint: Gr
     
     // 调用现有的计算函数
     return calculatePmmAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createPmmBasisFromUserInput(userInput: PmmUserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.width, y: 0 },
+    basis2: { x: 0, y: userInput.height }
+  };
 }
 
 /**

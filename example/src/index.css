@@ -66,3 +66,14 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+.fn__flex {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.fn__space{
+  min-width: 10px;
+  width: 10px;
+  max-width: 10px;
+}

@@ -1,4 +1,4 @@
-import { ref, watch, toRefs } from 'vue';
+import { ref, watch, toRefs } from 'vue' ;
 import type { Point2D } from '../../../../src/common/types';
 import type { KonvaRenderable, System, World, ComponentName } from '../core/types';
 import type { WallpaperCalculator } from '../../wallpaper-data';
@@ -44,17 +44,35 @@ export function useWallpaperEngine(props: WallpaperProps) {
         hoverIndicatorSystem,
         motifSystem,
     ];
-    const engine = createEngine(systems);
+    const engineMeta = {
+        calculator: calculator.value,
+        basis: basis.value,
+        width: width.value,
+        height: height.value,
+    }
+    const engine = createEngine(systems,engineMeta);
 
     watch(
         [calculator, basis, width, height],
         () => {
-            rebuildWorldFromProps(world.value, calculator.value, basis.value, width.value, height.value);
+            try {
+                rebuildWorldFromProps(world.value, calculator.value, basis.value, width.value, height.value);
+            } catch (error) {
+                console.error('Error rebuilding world:',props.calculator, props.basis, props.width, props.height, error);
+            }
             // After a full rebuild, all renderable entities are dirty by default
-            engine.update(world.value); 
-            // So we do a full, clean render
-            renderables.value = []; // Clear the list first
-            updateRenderablesList(world.value, renderables);
+            try {
+                engine.update(world.value); 
+            } catch (error) {
+                console.error('Error updating world:',props.calculator, props.basis, props.width, props.height, error);
+            }
+            try {
+                // So we do a full, clean render
+                renderables.value = []; // Clear the list first
+                updateRenderablesList(world.value, renderables);
+            } catch (error) {
+                console.error('Error updating renderables:',props.calculator, props.basis, props.width, props.height, error);
+            }
         },
         { immediate: true, deep: true }
     );

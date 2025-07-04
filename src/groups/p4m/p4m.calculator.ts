@@ -3,6 +3,11 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// p4m群参数schema
+export const p4mSchema = (z: any) => ({
+  edgeLength: z.number().min(10).max(300).default(100).describe('正方形边长')
+});
+
 /**
  * 定义p4m群计算器的输入参数。
  * 晶格必须是正方晶格。
@@ -31,6 +36,14 @@ export function createP4mFromUserInput(userInput: P4mUserInput): { blueprint: Gr
     
     // 调用现有的计算函数
     return calculateP4mAsset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createP4mBasisFromUserInput(userInput: P4mUserInput): { basis1: Point2D, basis2: Point2D } {
+  return {
+    basis1: { x: userInput.edgeLength, y: 0 },
+    basis2: { x: 0, y: userInput.edgeLength }
+  };
 }
 
 /**

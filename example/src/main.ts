@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import VueKonva from 'vue-konva'
+// @ts-ignore
 import './index.css'
 import App from './App.vue'
 

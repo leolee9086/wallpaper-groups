@@ -3,6 +3,13 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// pm群参数schema声明，支持高宽参数控制
+export const pmSchema = (z: any) => ({
+  width: z.number().min(10).max(500).default(120).describe('晶格宽度'),
+  height: z.number().min(10).max(500).default(80).describe('晶格高度'),
+  reflectionDirection: z.enum(['horizontal', 'vertical']).default('horizontal').describe('反射方向')
+});
+
 /**
  * 定义pm群计算器的输入参数。
  * 晶格必须是矩形的，即基向量需要相互正交。
@@ -19,6 +26,13 @@ export interface PmUserInput {
     readonly width: number;  // 晶格宽度
     readonly height: number; // 晶格高度
     readonly reflectionDirection?: 'horizontal' | 'vertical'; // 反射方向（可选，默认为horizontal）
+}
+
+// basis转换函数，风格与cm/cmm一致
+export function createPmBasisFromUserInput(userInput: PmUserInput): { basis1: Point2D, basis2: Point2D } {
+  const basis1 = Vec2.create(userInput.width, 0);
+  const basis2 = Vec2.create(0, userInput.height);
+  return { basis1, basis2 };
 }
 
 /**

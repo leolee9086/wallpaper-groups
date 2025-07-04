@@ -3,6 +3,11 @@ import * as Transform from '../../common/transform';
 import type { Point2D } from '../../common/types';
 import type { GraphicBlueprint } from '../../common/asset';
 
+// p3群参数schema
+export const p3Schema = (z: any) => ({
+  edgeLength: z.number().min(10).max(300).default(100).describe('六角格边长')
+});
+
 /**
  * 定义p3群计算器的输入参数。
  * 晶格必须是六角晶格。
@@ -120,4 +125,13 @@ export function createP3FromUserInput(userInput: P3UserInput): { blueprint: Grap
     const basis1 = { x: a, y: 0 };
     const basis2 = { x: a / 2, y: a * Math.sqrt(3) / 2 };
     return calculateP3Asset({ basis1, basis2 });
+}
+
+// basis转换函数
+export function createP3BasisFromUserInput(userInput: P3UserInput): { basis1: Point2D, basis2: Point2D } {
+  const a = userInput.edgeLength;
+  return {
+    basis1: { x: a, y: 0 },
+    basis2: { x: a / 2, y: a * Math.sqrt(3) / 2 }
+  };
 } 
