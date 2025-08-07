@@ -40,7 +40,7 @@ export interface MetadataComponent {
 export type MotifComponent = true;
 //跟geom形状完全一致但是由indicator系统渲染
 export type IndicatorComponent = {
-  shape: 'point' | 'line' | 'rotation_label' | 'internal_axes';
+  shape: 'point' | 'line' | 'rotation_label' | 'internal_axes' | 'mirror_symbol' | 'glide_reflection';
   data: any;
 };
 

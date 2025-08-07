@@ -6,6 +6,8 @@ import {
   createLinePrimitive, 
   createRotationLabelPrimitives, 
   createInternalAxesPrimitives,
+  createMirrorSymbolPrimitive,
+  createGlideReflectionPrimitive,
 } from '../factory/GeomPrimitivesFactory';
 
 const INDICATOR_PRIMITIVE_PREFIX = 'indicator-'; // Common prefix for cleanup
@@ -38,6 +40,12 @@ function execute(world: World): void {
         break;
       case 'internal_axes':
         newPrimitives.push(...createInternalAxesPrimitives(indicator.data));
+        break;
+      case 'mirror_symbol':
+        newPrimitives.push(...createMirrorSymbolPrimitive(indicator.data, style, `${INDICATOR_PRIMITIVE_PREFIX}mirror`));
+        break;
+      case 'glide_reflection':
+        newPrimitives.push(...createGlideReflectionPrimitive(indicator.data, style, `${INDICATOR_PRIMITIVE_PREFIX}glide`));
         break;
     }
 

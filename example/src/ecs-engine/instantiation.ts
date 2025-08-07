@@ -51,8 +51,8 @@ export function instantiateBlueprint(world: World, blueprint: GraphicBlueprint, 
     
     EntityManager.setComponent(world, entityId, 'hierarchies', { parent: parentEntityId, children: childrenIds });
     
-    // If this is a root entity (no parent), ensure it has a transform component
-    if (parentEntityId === undefined && !EntityManager.hasComponent(world, entityId, 'transforms')) {
+    // Ensure all entities have a transform component
+    if (!EntityManager.hasComponent(world, entityId, 'transforms')) {
         EntityManager.setComponent(world, entityId, 'transforms', { matrix: Transform.createIdentity(), worldMatrix: Transform.createIdentity() });
     }
 

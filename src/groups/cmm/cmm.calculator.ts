@@ -17,7 +17,7 @@ export interface CmmCalculatorInput {
  * @param input The lattice vectors.
  * @returns A NodeBlueprint describing the root of the cmm cell.
  */
-export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint, indicatorNodes: GraphicBlueprint[] } {
     const { basis1, basis2 } = input;
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
@@ -37,21 +37,54 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
     ];
 
     const indicatorNodes: GraphicBlueprint[] = [
-        // 2-fold rotation centers
-        { id: 'rot-center-origin', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: origin, startAngle: 0, endAngle: 180 } } }] },
-        { id: 'rot-center-b1_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: b1_half, startAngle: 0, endAngle: 180 } } }] },
-        { id: 'rot-center-b2_half', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: b2_half, startAngle: 0, endAngle: 180 } } }] },
-        { id: 'rot-center-center', properties: [{ type: 'indicator', data: { shape: 'rotation_label', data: { position: cellCenter, startAngle: 0, endAngle: 180 } } }] },
-        // Reflection lines
-        { id: 'ref-line-x', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis2], style: 'reflection' } } }] },
-        { id: 'ref-line-y', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [origin, basis1], style: 'reflection' } } }] },
-        { id: 'ref-line-x-half', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [b1_half, Vec2.add(b1_half, basis2)], style: 'reflection' } } }] },
-        { id: 'ref-line-y-half', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [b2_half, Vec2.add(b2_half, basis1)], style: 'reflection' } } }] },
-        // Glide reflection lines
-        { id: 'glide-line-x-quarter', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis1, 0.25), Vec2.add(Vec2.scale(basis1, 0.25), basis2)], style: 'glide' } } }] },
-        { id: 'glide-line-y-quarter', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis2, 0.25), Vec2.add(Vec2.scale(basis2, 0.25), basis1)], style: 'glide' } } }] },
-        { id: 'glide-line-x-3quarters', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis1, 0.75), Vec2.add(Vec2.scale(basis1, 0.75), basis2)], style: 'glide' } } }] },
-        { id: 'glide-line-y-3quarters', properties: [{ type: 'indicator', data: { shape: 'line', data: { path: [Vec2.scale(basis2, 0.75), Vec2.add(Vec2.scale(basis2, 0.75), basis1)], style: 'glide' } } }] }
+        // Reflection lines - 只有2个镜面反射线
+        {
+            id: 'ref-line-x',
+            properties: [
+                {
+                    type: 'metadata',
+                    data: {
+                        name: 'Reflection Line X',
+                        type: 'in_place'
+                    }
+                },
+                {
+                    type: 'indicator',
+                    data: {
+                        shape: 'mirror_symbol',
+                        data: { axis: [origin, Vec2.add(basis1, basis2)], type: 'mirror' }
+                    }
+                }
+            ]
+        },
+        {
+            id: 'ref-line-y',
+            properties: [
+                {
+                    type: 'metadata',
+                    data: {
+                        name: 'Reflection Line Y',
+                        type: 'in_place'
+                    }
+                },
+                {
+                    type: 'indicator',
+                    data: {
+                        shape: 'mirror_symbol',
+                        data: {
+                            axis: [origin, Vec2.subtract(basis2, basis1)],
+                            type: 'mirror'
+                        }
+                    }
+                },
+                {
+                    type: 'transform',
+                    data: {
+                        matrix: Transform.createTranslation(basis1.x, basis1.y)
+                    }
+                }  // 添加偏移变换
+            ]
+        }
     ];
 
     // The fundamental domain for cmm is a right triangle with vertices at (0,0), (a/2,0), and (0,b/2)
@@ -84,27 +117,17 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
         children: [motifBlueprint],
     }));
 
-    // 最小矩形平铺单元（以原点和basis1*2, basis2*2为顶点的矩形）
     const tilingUnitVertices = [
-        origin,
-        Vec2.create(basis1.x * 2, 0),
-        Vec2.create(basis1.x * 2, basis1.y * 2),
-        Vec2.create(0, basis1.y * 2)
+        Vec2.create(0, -basis1.y),
+        Vec2.create(0, basis1.y),
+        Vec2.create(basis1.x * 2, basis1.y),
+        Vec2.create(basis1.x * 2, -basis1.y)
     ];
-    // 计算中心点
-    const xs = tilingUnitVertices.map(p => p.x);
-    const ys = tilingUnitVertices.map(p => p.y);
-    const center = Vec2.create(
-        (Math.max(...xs) + Math.min(...xs)) / 2,
-        (Math.max(...ys) + Math.min(...ys)) / 2
-    );
-    // 平移所有点，使主格中心为原点
-    const centeredVertices = tilingUnitVertices.map(p => Vec2.subtract(p, center));
     const tilingUnitNode: GraphicBlueprint = {
         id: 'tiling-unit',
         properties: [
-            { type: 'metadata', data: { name: 'Tiling Unit', type: 'tiling_unit' } },
-            { type: 'geometry', data: { shape: 'polygon', data: centeredVertices } },
+            { type: 'metadata', data: { name: 'Tiling Unit', type: 'in_place' } },
+            { type: 'geometry', data: { shape: 'polygon', data: tilingUnitVertices } },
             {
                 type: 'style', data: {
                     stroke: 'rgba(0, 128, 0, 0.8)',
@@ -120,15 +143,15 @@ export function calculateCmmAsset(input: CmmCalculatorInput): { blueprint: Graph
     const rootNode: GraphicBlueprint = {
         id: 'cmm-cell',
         properties: [
-            { type: 'metadata', data: { name: 'Cmm Cell', group: 'cmm', type: 'cell' } },
+            { type: 'metadata', data: { name: 'Cmm Cell', group: 'cmm', type: 'tiling' } },
             { type: 'geometry', data: { shape: 'path', data: cellVertices } },
             { type: 'style', data: { stroke: 'rgba(25, 25, 112, 0.6)', lineWidth: 2, fill: 'rgba(230, 230, 250, 0.3)' } },
             { type: 'transform', data: { matrix: Transform.createIdentity() } },
         ],
-        children: [...fundamentalDomainNodes, ...indicatorNodes],
+        children: [...fundamentalDomainNodes],
     };
 
-    return { blueprint: rootNode, tilingUnitNode };
+    return { blueprint: rootNode, tilingUnitNode, indicatorNodes };
 }
 
 // 用户友好输入接口
@@ -151,7 +174,7 @@ export function createCmmBasisFromUserInput(userInput: CmmUserInput): { basis1: 
 }
 
 // 用户友好输入转为标准输入
-export function createCmmFromUserInput(userInput: CmmUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint } {
+export function createCmmFromUserInput(userInput: CmmUserInput): { blueprint: GraphicBlueprint, tilingUnitNode: GraphicBlueprint, indicatorNodes: GraphicBlueprint[] } {
     const basis1 = Vec2.create(userInput.cellWidth / 2, userInput.cellHeight / 2);
     const basis2 = Vec2.create(userInput.cellWidth / 2, -userInput.cellHeight / 2);
     return calculateCmmAsset({ basis1, basis2 });

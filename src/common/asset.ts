@@ -4,7 +4,7 @@ import type { TransformMatrix, Point2D } from "./types";
  * Describes a generic property for a graphic blueprint.
  * This is a pure data contract, unlinked from any specific system.
  */
-export type GeometryShape = 'path' | 'circle' | 'point' | 'line' | 'polygon' | 'rotation_label' | 'internal_axes';
+export type GeometryShape = 'path' | 'circle' | 'point' | 'line' | 'polygon' | 'rotation_label' | 'internal_axes' | 'mirror_symbol' | 'glide_reflection';
 export type PropertyBlueprint =
   | { type: 'metadata'; data: { name: string; type: string; [key: string]: any; } }
   | { type: 'geometry'; data: { shape: GeometryShape; data: any; } }
