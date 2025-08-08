@@ -26,7 +26,6 @@ export function generateKonvaObjectsForEntity(world: World, entityId: EntityId):
     const m = transformComponent.worldMatrix ?? Transform.createIdentity();
 
     for (const primitive of renderableComponent.primitives) {
-        const id = `render-${entityId}-${primitive.idSuffix}`;
         const style = { ...entityStyle, ...primitive.style };
 
         const konvaObject = createKonvaRenderable(primitive, m, style, entityId, blueprintId, primitive.idSuffix);

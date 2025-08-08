@@ -28,3 +28,10 @@
     - 实现了彻底的关注点分离。
     - 核心引擎逻辑与 Vue 框架完全解耦，增强了可移植性。
     - 为未来实现更智能的、基于依赖分析的系统调度奠定了基础。 
+
+### 2025-08-08 - 引入通用渲染适配器接口，完成 Konva 适配
+
+- 新增 `adapters/RendererAdapter.ts` 定义渲染适配器接口，使渲染后端可插拔。
+- 新增 `adapters/konva/adapter.ts`，基于现有 `systems/rendering.ts` 的 `generateKonvaObjectsForEntity` 实现 Konva 适配器。
+- 调整 `vue/updater.ts` 使用适配器生成渲染对象，默认注入 Konva 实现，后续可替换为 Canvas/WebGL/SVG。
+- 未改动领域库与系统行为，仅解耦渲染输出路径，保持示例行为一致。

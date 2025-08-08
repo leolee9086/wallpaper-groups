@@ -84,12 +84,12 @@ export function rebuildWorldFromProps(
             // 只在主格（0,0）实例化tilingUnitNode和indicatorNodes
             if (i === 0 && j === 0) {
                 if (tilingUnitNode) {
-                    const tilingEntityId = instantiateBlueprint(world, tilingUnitNode);
+                    instantiateBlueprint(world, tilingUnitNode);
                     // tilingUnitNode默认在原点，无需平移
                 }
                 if (indicatorNodes) {
                     for (const indicatorNode of indicatorNodes) {
-                        const indicatorEntityId = instantiateBlueprint(world, indicatorNode);
+                        instantiateBlueprint(world, indicatorNode);
                         // indicatorNode默认在原点，无需平移
                     }
                 }

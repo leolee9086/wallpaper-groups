@@ -58,7 +58,7 @@ export function calculatePggAsset(input: PggCalculatorInput): { blueprint: Graph
     const origin = Vec2.create(0, 0);
     const b1_half = Vec2.scale(basis1, 0.5);
     const b2_half = Vec2.scale(basis2, 0.5);
-    const center = Vec2.add(b1_half, b2_half);
+    // const center = Vec2.add(b1_half, b2_half); // 未使用，保留注释以便后续指示器实现
     const cellVertices = [origin, basis1, Vec2.add(basis1, basis2), basis2];
 
     // --- tilingUnitNode: 矩形平铺单元（矩形晶格本身就是最小矩形平铺单元） ---

@@ -1,6 +1,6 @@
 import { ref, watch, toRefs } from 'vue' ;
 import type { Point2D } from '../../../../src/common/types';
-import type { KonvaRenderable, System, World, ComponentName } from '../core/types';
+import type { KonvaRenderable, System } from '../core/types';
 import type { WallpaperCalculator } from '../../wallpaper-data';
 
 // ECS Core

@@ -1,4 +1,4 @@
-import type { System, World, TransformComponent, HierarchyComponent, EntityId } from "../core/types";
+import type { System, World } from "../core/types";
 import * as Transform from "../../../../src/common/transform";
 import type { TransformMatrix } from "../../../../src/common/types";
 import * as EntityManager from '../core/entityManager';
@@ -49,24 +49,25 @@ export const transformSystem: System = {
     execute
 }; 
 
-function updateTransform(world: World, entityId: EntityId, parentMatrix: TransformMatrix) {
-    const transform = EntityManager.getComponent(world, entityId, 'transforms');
-    if (!transform) return;
-
-    const originalWorldMatrix = transform.worldMatrix;
-    
-    // Combine parent's world matrix with this entity's local matrix.
-    transform.worldMatrix = Transform.multiply(parentMatrix, transform.matrix);
-
-    // If the world matrix has changed, the entity needs to be re-rendered.
-    if (!Transform.areEqual(originalWorldMatrix, transform.worldMatrix)) {
-        EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
-    }
-
-    const hierarchy = EntityManager.getComponent(world, entityId, 'hierarchies');
-    if (hierarchy) {
-        for (const childId of hierarchy.children) {
-            updateTransform(world, childId, transform.worldMatrix);
-        }
-    }
-} 
+// 保留历史实现作为参考，当前未使用
+// function updateTransform(world: World, entityId: EntityId, parentMatrix: TransformMatrix) {
+//     const transform = EntityManager.getComponent(world, entityId, 'transforms');
+//     if (!transform) return;
+//
+//     const originalWorldMatrix = transform.worldMatrix;
+//     
+//     // Combine parent's world matrix with this entity's local matrix.
+//     transform.worldMatrix = Transform.multiply(parentMatrix, transform.matrix);
+//
+//     // If the world matrix has changed, the entity needs to be re-rendered.
+//     if (!Transform.areEqual(originalWorldMatrix, transform.worldMatrix)) {
+//         EntityManager.setComponent(world, entityId, 'dirtyRenders', true);
+//     }
+//
+//     const hierarchy = EntityManager.getComponent(world, entityId, 'hierarchies');
+//     if (hierarchy) {
+//         for (const childId of hierarchy.children) {
+//             updateTransform(world, childId, transform.worldMatrix);
+//         }
+//     }
+// }

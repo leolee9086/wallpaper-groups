@@ -1,4 +1,4 @@
-import type { Point2D, TransformMatrix } from "../../../../src/common/types";
+import type { TransformMatrix } from "../../../../src/common/types";
 
 // --- Component Data Interfaces ---
 

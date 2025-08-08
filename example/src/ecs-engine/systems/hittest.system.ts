@@ -1,4 +1,4 @@
-import type { System, World, InputStateComponent } from "../core/types";
+import type { System, World } from "../core/types";
 import * as EntityManager from '../core/entityManager';
 
 const INPUT_STATE_ENTITY_ID = -1; // A special, reserved ID for the singleton input state

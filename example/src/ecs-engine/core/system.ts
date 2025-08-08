@@ -1,4 +1,4 @@
-import type { World } from "./world";
+import type { World } from "./types";
 
 /**
  * The interface for all systems in the ECS.

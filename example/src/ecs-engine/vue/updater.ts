@@ -1,7 +1,7 @@
 import type { Ref } from 'vue';
 import type { World, KonvaRenderable } from '../core/types';
-import * as EntityManager from '../core/entityManager';
-import { generateKonvaObjectsForEntity } from '../systems/rendering';
+import { konvaAdapter } from '../adapters/konva/adapter';
+import type { RendererAdapter } from '../adapters/RendererAdapter';
 
 /**
  * Performs a granular update on the Vue ref array of renderables.
@@ -11,6 +11,16 @@ import { generateKonvaObjectsForEntity } from '../systems/rendering';
  * @param world The ECS world.
  * @param renderables The Vue ref holding the array of KonvaRenderable objects.
  */
+// 当前默认适配器：Konva。后续可通过依赖注入传入不同适配器
+let currentAdapter: RendererAdapter<KonvaRenderable> = konvaAdapter;
+
+/**
+ * 设置当前渲染适配器。若未设置，默认使用 Konva 适配器。
+ */
+export function setRendererAdapter(adapter: RendererAdapter<KonvaRenderable>) {
+    currentAdapter = adapter;
+}
+
 export function updateRenderablesList(world: World, renderables: Ref<KonvaRenderable[]>) {
     const dirtyRendersMap = world.components.dirtyRenders;
     if (dirtyRendersMap.size === 0) {
@@ -28,9 +38,8 @@ export function updateRenderablesList(world: World, renderables: Ref<KonvaRender
 
     // Add new renderables for dirty entities
     for (const entityId of dirtyEntityIds) {
-        // We only generate new objects for entities that still need to be rendered.
-        // Some entities might have been marked dirty just to be removed.
-        const newKonvaObjects = generateKonvaObjectsForEntity(world, entityId);
+        // 通过适配器生成渲染对象
+        const newKonvaObjects = currentAdapter.createRenderablesForEntity(world, entityId);
         if (newKonvaObjects.length > 0) {
             renderables.value.push(...newKonvaObjects);
         }
