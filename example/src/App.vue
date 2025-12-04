@@ -1,6 +1,5 @@
 <template>
   <div id="app">
-    <h1>Wallpaper Groups Visualization (Vue + Konva)</h1>
     <div class="canvas-grid">
       <div v-for="group in wallpaperData" :key="group.name" class="canvas-container">
         <h2>{{ group.name.toUpperCase() }}</h2>
@@ -30,7 +29,6 @@ import { wallpaperData } from './wallpaper-data';
   -moz-osx-font-smoothing: grayscale;
   text-align: center;
   color: #2c3e50;
-  margin-top: 60px;
 }
 
 .canvas-grid {
