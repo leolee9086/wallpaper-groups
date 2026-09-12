@@ -36,4 +36,12 @@ console.log(`Detected wallpaper group: ${groupType}`);
 
 ## 📚 文档
 
-详细的算法说明和API参考，请参见 `/docs` 目录。 
+详细的算法说明和API参考，请参见 `/docs` 目录。
+
+## 赞赏
+
+如果这个项目帮到了你，可以请我喝杯咖啡：
+
+![赞赏码](assets/sponsor-qr.png)
+
+也欢迎通过 [爱发电](https://afdian.net/a/leolee9086) 支持。
